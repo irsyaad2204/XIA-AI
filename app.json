@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Nala",
+    "slug": "nala-personal",
+    "version": "0.3.0",
+    "userInterfaceStyle": "light",
+    "android": { "package": "id.nala.personal" },
+    "ios": { "bundleIdentifier": "id.nala.personal" },
+    "web": { "bundler": "metro", "name": "Nala" }
+  }
+}
