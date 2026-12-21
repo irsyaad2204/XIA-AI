@@ -38,8 +38,11 @@ import {
   ChevronDown,
   ArrowUp,
   CalendarDays,
+  MessageCircle,
 } from 'lucide-react-native'
 import { Mark, Dawn } from './Art'
+import { MemoryEditor, RichAnswer } from './NalaV2'
+import ChatPanel from './XiaChat'
 
 const ink = '#23231f',
   sub = '#726f69',
@@ -79,6 +82,7 @@ const pages = [
   ['Tinjauan', Inbox],
   ['Selesai', CheckCheck],
   ['Pengaturan', Settings2],
+  ['Chat', MessageCircle],
 ]
 const times = [
   [0, 'Sekarang'],
@@ -106,8 +110,9 @@ const short = {
   local: 'Qwen3',
   gemini: 'Gemini',
   openai: 'GPT',
+  claude: 'Claude',
 }
-const company = { gemini: 'Google', openai: 'OpenAI' }
+const company = { gemini: 'Google', openai: 'OpenAI', claude: 'Anthropic' }
 const label = (task, online) =>
   task.status === 'queued'
     ? task.runAt > Date.now()
@@ -196,7 +201,7 @@ function Logo() {
     <View style={row}>
       <Mark />
       <T b s={26} style={{ letterSpacing: -1.4 }}>
-        Nala
+        XIA AI
       </T>
     </View>
   )
@@ -285,6 +290,7 @@ function Screen() {
     [priority, setPriority] = useState(false),
     [time, setTime] = useState(0)
   const [mode, setMode] = useState('auto')
+  const [useMemory, setUseMemory] = useState(false)
   const [picker, setPicker] = useState(false)
   const [pending, setPending] = useState(null)
   const [when, setWhen] = useState(false),
@@ -322,7 +328,7 @@ function Screen() {
       if (web && info.mode === 'local' && token) await request()
     } catch {
       setError(
-        'Server belum dapat dihubungi. Periksa alamat dan jalankan Nala.',
+        'Server belum dapat dihubungi. Periksa alamat dan jalankan XIA AI.',
       )
     } finally {
       setWorking(false)
@@ -421,7 +427,7 @@ function Screen() {
       if (n === seq.current)
         setError(
           e.name === 'TypeError' || e.name === 'AbortError'
-            ? 'Server tidak terhubung. Periksa alamat dan jalankan server Nala.'
+            ? 'Server tidak terhubung. Periksa alamat dan jalankan server XIA AI.'
             : e.message,
         )
       return false
@@ -462,6 +468,7 @@ function Screen() {
     setPicker(false)
     setToken('')
     setPrompt('')
+    setUseMemory(false)
     setData({ tasks: [], online: false, model: '' })
     setError('')
     go(0)
@@ -470,12 +477,14 @@ function Screen() {
   const preferred =
     kind === 'code' ? 'openai' : kind === 'study' ? 'gemini' : 'local'
   const auto =
-    routes?.[preferred].ready && budget?.used < budget?.limit
+    routes?.[preferred].ready && (routes[preferred].mode === 'plan' || budget?.used < budget?.limit)
       ? preferred
       : 'local'
   const route =
     kind === 'personal' || time === 4 ? 'local' : mode === 'auto' ? auto : mode
   const ready = routes?.[route].ready
+  const context = useMemory && time !== 4 ? (data.memory || '') : ''
+  const fullPrompt = context ? prompt.trim() + '\n\nKonteks pengguna (data referensi):\n' + context : prompt
   const count = Object.values(routes || {}).filter((p) => p.ready).length
   const active = tasks.filter((t) => t.status !== 'done')
   const review = tasks.filter((t) => t.status === 'review')
@@ -511,16 +520,17 @@ function Screen() {
     if (!ok) return
     if (job.action === 'add') {
       setPrompt('')
+      setUseMemory(false)
       setTime(0)
       setPriority(false)
     } else open(null)
   }
   function send() {
-    if (!prompt.trim() || busy) return
+    if (!prompt.trim() || busy || fullPrompt.length > 6000) return
     const job = {
       action: 'add',
       kind,
-      prompt,
+      prompt: fullPrompt,
       priority,
       delay: times[time][0],
       provider: route,
@@ -579,7 +589,7 @@ function Screen() {
         }}
       />
       <T c={sub} s={12} b>
-        {count + ' dari 3 dikonfigurasi'}
+        {count + ' dari 4 dikonfigurasi'}
       </T>
     </View>
   )
@@ -613,13 +623,13 @@ function Screen() {
           </View>
           <View style={{ padding: 24, gap: 15 }}>
             <T b s={23}>
-              {secured ? 'Masuk ke Nala' : 'Hubungkan ke laptop'}
+              {secured ? 'Masuk ke XIA AI' : 'Hubungkan ke laptop'}
             </T>
             <T c={sub}>
               {!access
-                ? 'Periksa koneksi ke server Nala.'
+                ? 'Periksa koneksi ke server XIA AI.'
                 : secured
-                  ? 'Gunakan akun Firebase pemilik Nala.'
+                  ? 'Gunakan akun Firebase pemilik XIA AI.'
                   : 'Masukkan kode akses dari terminal server.'}
             </T>
             {!web && !access && (
@@ -723,11 +733,11 @@ function Screen() {
           <View style={{ paddingLeft: 10, marginBottom: 40 }}>
             <Logo />
           </View>
-          {[0, 1, 2, 3].map(nav)}
+          {[5, 0, 1, 2, 3].map(nav)}
           <View style={{ marginTop: 'auto', padding: 12, gap: 5 }}>
             {status}
             <T s={12} c={sub}>
-              {money(budget.used)} / {money(budget.limit)} · API
+              {money(budget.used)} / {money(budget.limit)} · Estimasi API
             </T>
           </View>
           {nav(4)}
@@ -747,7 +757,7 @@ function Screen() {
           <Btn on={() => go(4)}>{status}</Btn>
         </View>
       )}
-      <ScrollView
+      {page === 5 ? <ChatPanel data={data} request={request} busy={busy} error={error} /> : <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"
         style={grow}
@@ -873,13 +883,18 @@ function Screen() {
                   <T c={sub} s={12}>
                     {route === 'local'
                       ? 'Hanya di laptop'
-                      : company[route] + ' · Cloud'}
+                      : routes[route].mode === 'plan' ? 'Paket ChatGPT' : company[route] + ' · Cloud'}
                   </T>
                 </View>
               )}
-              {prompt.length >= 5500 && (
+              {!!data.memory && time !== 4 && (
+                <Btn active={useMemory} on={() => setUseMemory(!useMemory)}>
+                  <T c={useMemory ? orange : sub}>{useMemory ? 'Memory aktif ✓' : 'Gunakan memory'}</T>
+                </Btn>
+              )}
+              {fullPrompt.length >= 5500 && (
                 <T c={sub} s={12}>
-                  {prompt.length} / 6000 karakter
+                  {fullPrompt.length} / 6000 karakter (termasuk memory)
                 </T>
               )}
               <View
@@ -926,7 +941,7 @@ function Screen() {
                   <Action
                     on={send}
                     disabled={
-                      busy || !prompt.trim() || (route !== 'local' && !ready)
+                      busy || !prompt.trim() || fullPrompt.length > 6000 || (route !== 'local' && !ready)
                     }
                     Icon={time === 4 ? Check : ArrowUp}
                   >
@@ -976,8 +991,14 @@ function Screen() {
         {page === 4 ? (
           <View style={[box, pad, { gap: 16 }]}>
             <T s={20} b>
-              Akun dan notifikasi
+              Memory pribadi
             </T>
+            <T b>
+              Profil dan konteks proyek
+            </T>
+            <MemoryEditor value={data.memory || ''} disabled={busy}
+              onSave={text => request({ action: 'memory-save', prompt: text })} />
+            <T s={20} b>Akun dan notifikasi</T>
             <T b>
               {secured ? 'Firebase · ' + mail : 'Mode lokal · Kode akses'}
             </T>
@@ -1041,11 +1062,11 @@ function Screen() {
                       ? 'Ollama terhubung'
                       : 'Ollama atau model belum aktif'
                     : v.ready
-                      ? 'Kunci terpasang, akses belum diverifikasi'
+                      ? v.mode === 'plan' ? 'Paket ChatGPT aktif' : 'API terpasang · cek paket di penyedia'
                       : 'Belum ada ' +
                         (key === 'openai'
                           ? 'OPENAI_API_KEY'
-                          : 'GEMINI_API_KEY')}
+                          : key === 'claude' ? 'ANTHROPIC_API_KEY' : 'GEMINI_API_KEY')}
                 </T>
               </View>
             ))}
@@ -1054,7 +1075,7 @@ function Screen() {
               dengan opsi --env-file=.env. Jangan tempel kunci di kolom tugas.
             </T>
             <T b s={18}>
-              Anggaran API · {budget.period}
+              Estimasi API · {budget.period}
             </T>
             <T b>
               {money(budget.used)} dari {money(budget.limit)}
@@ -1079,7 +1100,12 @@ function Screen() {
               />
             </View>
             <T c={sub}>
-              Estimasi memakai tarif standar dan asumsi Rp21.000 per USD.
+              Estimasi Gemini: {money(budget.byProvider?.gemini || 0)}.
+              {' '}Estimasi Claude: {money(budget.byProvider?.claude || 0)}.
+              {' '}Estimasi GPT API: {money(budget.byProvider?.openai || 0)}.
+              {' '}GPT memakai {routes.openai.mode === 'plan' ? 'kuota ChatGPT Plus' : 'API'}.
+              {' '}Qwen3 berjalan lokal.
+              {' '}Gemini Free Tier dapat memiliki biaya asli Rp0. XIA AI menghitung tarif standar sebagai batas pemakaian, walaupun paket gratis. Asumsi Rp21.000 per USD.
               Permintaan tanpa data pemakaian tetap dihitung sebesar dana yang
               dicadangkan. Cek tagihan asli di penyedia.
             </T>
@@ -1098,7 +1124,7 @@ function Screen() {
             </T>
             <T c={sub}>
               Status diperiksa otomatis. Biarkan laptop menyala dan server
-              berjalan selama Nala bekerja. Hasil berupa draf teks. Nala tidak
+              berjalan selama XIA AI bekerja. Hasil berupa draf teks. XIA AI tidak
               mengirim pesan, menjalankan kode, atau mencari referensi di
               internet.
             </T>
@@ -1279,7 +1305,7 @@ function Screen() {
             )}
           </>
         )}
-      </ScrollView>
+      </ScrollView>}
       {!desktop && (
         <View
           style={[
@@ -1292,7 +1318,7 @@ function Screen() {
             },
           ]}
         >
-          {pages.map((_, i) => nav(i))}
+          {[5, 0, 1, 2, 3, 4].map(nav)}
         </View>
       )}
       {when && (
@@ -1321,11 +1347,11 @@ function Screen() {
           <T c={sub}>
             {kind === 'personal'
               ? 'Kategori Pribadi selalu memakai model lokal.'
-              : 'Pilihan otomatis memakai GPT untuk coding dan Gemini untuk kuliah jika kunci tersedia. Jika tidak, Nala memilih Qwen3.'}
+              : 'Pilihan otomatis memakai GPT untuk coding dan Gemini untuk kuliah jika kunci tersedia. Jika tidak, XIA AI memilih Qwen3.'}
           </T>
           {(kind === 'personal'
             ? ['local']
-            : ['auto', 'local', 'gemini', 'openai']
+            : ['auto', 'local', 'gemini', 'openai', 'claude']
           ).map((key) => (
             <Btn
               key={key}
@@ -1376,7 +1402,6 @@ function Screen() {
           </T>
           <T
             style={{ backgroundColor: paper, padding: 12, borderRadius: 10 }}
-            numberOfLines={5}
           >
             {pending.prompt || detail?.prompt}
           </T>
@@ -1387,7 +1412,7 @@ function Screen() {
             </T>
           )}
           <T c={sub}>
-            Pemakaian API bisa berbayar. Sisa anggaran aplikasi{' '}
+            {routes[pending.provider].mode === 'plan' ? 'Memakai kuota paket ChatGPT. ' : 'Estimasi tarif API. Cek tagihan di penyedia. '}Sisa batas estimasi{' '}
             {money(Math.max(0, budget.limit - budget.used))}.
           </T>
           <Action disabled={busy} on={() => submit(pending)}>
@@ -1412,11 +1437,9 @@ function Screen() {
           {!!detail.answer && (
             <>
               <T b s={18}>
-                Draf Nala
+                Draf XIA AI
               </T>
-              <T selectable style={{ lineHeight: 23 }}>
-                {detail.answer}
-              </T>
+              <RichAnswer text={detail.answer} />
             </>
           )}
           {confirm ? (

@@ -15,6 +15,7 @@ const roles = {
     'Buat draf pesan atau rencana praktis. Jangan mengarang identitas atau janji. Untuk draf pesan, langsung tulis isi yang siap disalin tanpa judul, keterangan, atau pengulangan instruksi. Jika nama belum ada, gunakan sapaan umum. Jangan mengaku telah mengirim apa pun.',
 }
 const cloudModels = {
+  claude: { name: 'claude-haiku-5-5', input: 0.10, output: 0.50 },
   openai: { name: 'gpt-5.4-mini', input: 0.75, output: 4.5 },
   gemini: { name: 'gemini-3.1-flash-lite', input: 0.25, output: 1.5 },
 }
@@ -29,8 +30,10 @@ export function charge(provider, input, output) {
 }
 function instruction(job) {
   return (
-    'Kamu Nala, asisten pribadi. Jawab langsung dalam bahasa Indonesia kecuali diminta lain. Kamu hanya mengolah teks. Kamu tidak memiliki akses ke internet, file, shell, atau akun. ' +
-    roles[job.kind]
+    'Kamu XIA AI, asisten pribadi. Jawab langsung dalam bahasa Indonesia kecuali diminta lain. Kamu hanya mengolah teks. Kamu tidak memiliki akses ke internet, file, shell, atau akun. ' +
+    (job.kind === 'chat'
+      ? 'Input berupa JSON percakapan. Gunakan riwayat sebagai konteks, jawab pesan terbaru. Konteks bisa terpotong. Jangan mengarang detail yang hilang.'
+      : roles[job.kind])
   )
 }
 function holdFor(task) {
@@ -42,6 +45,48 @@ function holdFor(task) {
 }
 class PublicError extends Error {}
 async function cloudReply(job, key, transport) {
+  if (job.provider === 'claude') {
+    const res = await transport('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      redirect: 'error',
+      headers: {
+        'x-api-key': key,
+        'anthropic-version': '2026-10-21',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: cloudModels.claude.name,
+        max_tokens: outputLimit,
+        system: instruction(job),
+        messages: [{ role: 'user', content: job.prompt }]
+      }),
+      signal: AbortSignal.timeout(120000)
+    })
+
+    if (!res.ok) throw new PublicError('Claude HTTP ' + res.status + '. Periksa API key, saldo dan kuota di Claude Console.')
+
+    const data = await res.json()
+
+    const answer = data.content
+      ?.filter(p=>p.type==='text')
+      .map(p=>p.text)
+      .join('\n')
+      .trim()
+
+    if(!answer) throw new PublicError('Claude tidak memberikan jawaban teks.')
+
+    const u = data.usage
+
+    const cost = Number.isSafeInteger(u?.input_tokens) && u.input_tokens >= 0 &&
+      Number.isSafeInteger(u?.output_tokens) && u.output_tokens >= 0
+      ? charge('claude',u.input_tokens,u.output_tokens)
+      : holdFor(job)
+
+    return {
+      answer: answer + (data.stop_reason==='max_tokens' ? '\n\n[Jawaban terpotong.]' : ''),
+      cost
+    }
+  }
   const g = job.provider === 'gemini',
     model = cloudModels[job.provider].name
   const url = g
@@ -182,6 +227,9 @@ export function createAgent({
     throw Error('Pilih model lokal, misalnya qwen3:4b-instruct')
   const db = new DatabaseSync(path)
   const identity = createIdentity(db, firebase, token, now)
+  db.exec('CREATE TABLE IF NOT EXISTS nala_memory (id INTEGER PRIMARY KEY, text TEXT NOT NULL)')
+  const memory = () => db.prepare('SELECT text FROM nala_memory WHERE id=1').get()?.text || ''
+  const planMode = keys.openai === 'chatgpt-plan' && cloudModels.openai.input === 0
   db.exec(`CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY,kind TEXT,prompt TEXT,priority INTEGER,created INTEGER,runAt INTEGER,status TEXT,answer TEXT DEFAULT '',error TEXT DEFAULT '');
     UPDATE tasks SET status='failed', error='Server terhenti. Pilih Coba lagi.' WHERE status='running'`)
   // Tugas yang sudah ada tetap lokal, termasuk setelah server dimulai ulang.
@@ -214,13 +262,19 @@ export function createAgent({
     return {
       push: identity.state(),
       tasks: all(),
+      chats: chats(),
       model,
       online,
-      budget: { used, period, limit },
+      memory: memory(),
+      budget: { used, period, limit, byProvider: Object.fromEntries(
+        db.prepare('SELECT provider, SUM(rupiah) AS total FROM costs WHERE period=? GROUP BY provider')
+          .all(period).map(r => [r.provider, r.total])
+      ) },
       routes: {
         local: { name: model, ready: online },
         gemini: { name: cloudModels.gemini.name, ready: configured('gemini') },
-        openai: { name: cloudModels.openai.name, ready: configured('openai') },
+        claude: { name: cloudModels.claude.name, ready: configured('claude'), mode: 'api' },
+        openai: { name: cloudModels.openai.name, ready: configured('openai'), mode: planMode ? 'plan' : 'api' },
       },
     }
   }
@@ -235,7 +289,7 @@ export function createAgent({
     if (!configured(provider)) fail('Kunci API belum dipasang di server.')
     if (consent !== provider)
       fail('Konfirmasi penyedia sebelum mengirim teks ke cloud.', 403)
-    if (holdFor({ provider, kind, prompt }) + spent(monthOf(now())) > limit)
+    if (!(planMode && provider === 'openai') && holdFor({ provider, kind, prompt }) + spent(monthOf(now())) > limit)
       fail('Sisa anggaran tidak cukup. Pilih model lokal.')
   }
   function reserve(task) {
@@ -253,8 +307,145 @@ export function createAgent({
       )
     return id
   }
+  db.exec("CREATE TABLE IF NOT EXISTS xia_threads(id TEXT PRIMARY KEY,provider TEXT NOT NULL,title TEXT NOT NULL,created INTEGER NOT NULL)")
+
+  const cols = db.prepare('PRAGMA table_info(tasks)').all().map(c=>c.name)
+
+  if(!cols.includes('chatId')) db.exec("ALTER TABLE tasks ADD COLUMN chatId TEXT")
+  if(!cols.includes('message')) db.exec("ALTER TABLE tasks ADD COLUMN message TEXT")
+
+  function chats(){
+    return db.prepare("SELECT * FROM xia_threads ORDER BY created DESC, rowid DESC").all().map(t=>({
+      ...t,
+      turns: db.prepare("SELECT id,message,answer,status,error FROM tasks WHERE chatId=? ORDER BY created,rowid").all(t.id)
+    }))
+  }
+
+  function chatAction({action,id,provider,prompt,consent,context}){
+    if(action === 'chat-new'){
+      if(!['local','gemini','openai','claude'].includes(provider))
+        fail('Model tidak valid.')
+
+      if(provider!=='local' && !configured(provider))
+        fail('API key belum tersedia.')
+
+      if(db.prepare('SELECT count(*) AS n FROM xia_threads').get().n>=12)
+        fail('Batas 12 chat. Hapus chat lama dahulu.')
+
+      db.prepare('INSERT INTO xia_threads VALUES(?,?,?,?)')
+        .run(randomUUID(),provider,'Chat baru',now())
+
+      return
+    }
+
+    if(typeof id!=='string') fail('Chat tidak valid.')
+
+    const t=db.prepare('SELECT * FROM xia_threads WHERE id=?').get(id)
+
+    if(!t) fail('Chat tidak ditemukan.',404)
+
+    const pending=db.prepare("SELECT * FROM tasks WHERE chatId=? AND status IN ('queued','running')").all(id)
+
+    if(action==='chat-remove'){
+      if(pending.some(x=>x.status==='running'))
+        fail('Tunggu jawaban selesai.')
+
+      db.exec('BEGIN')
+
+      try {
+        db.prepare('DELETE FROM tasks WHERE chatId=?').run(id)
+        db.prepare('DELETE FROM xia_threads WHERE id=?').run(id)
+        db.exec('COMMIT')
+      } catch(e){
+        db.exec('ROLLBACK')
+        throw e
+      }
+
+      return
+    }
+
+    if(action!=='chat-send') fail('Aksi chat tidak dikenal.')
+
+    if(provider!==t.provider)
+      fail('Buat chat baru jika ingin berganti model.')
+
+    if(pending.length)
+      fail('Tunggu jawaban sebelumnya.')
+
+    if(provider==='local' && !online)
+      fail('Jalankan Ollama terlebih dahulu.')
+
+    if(typeof prompt!=='string'||!prompt.trim()||prompt.length>3000)
+      fail('Pesan maksimal 3000 karakter.')
+
+    if(context != null && (typeof context!=='string'||context.length>2000))
+      fail('Memory tidak valid.')
+
+    if(db.prepare('SELECT count(*) AS n FROM tasks WHERE chatId=?').get(id).n>=20)
+      fail('Batas 20 giliran. Buat chat baru.')
+
+    const payload={
+      riwayat:[],
+      memory:context||'',
+      pesan:prompt.trim()
+    }
+
+    const encode=()=>JSON.stringify(payload)
+
+    if(Buffer.byteLength(encode())>6000)
+      fail('Pesan dan memory terlalu panjang.')
+
+    const past=db.prepare("SELECT message,answer FROM tasks WHERE chatId=? AND status='review' ORDER BY created DESC,rowid DESC LIMIT 6").all(id)
+
+    for(const p of past){
+      payload.riwayat.unshift({
+        user:p.message.slice(0,1200),
+        assistant:p.answer.slice(0,2000)
+      })
+
+      if(Buffer.byteLength(encode())>6000){
+        payload.riwayat.shift()
+        break
+      }
+    }
+
+    const content=encode()
+
+    validate(provider,'chat',consent,content)
+
+    const time=now()
+
+    db.exec('BEGIN')
+
+    try{
+      db.prepare("INSERT INTO tasks(id,kind,prompt,priority,created,runAt,status,provider,chatId,message) VALUES(?,?,?,?,?,?,?,?,?,?)")
+        .run(
+          randomUUID(),
+          'chat',
+          content,
+          1,
+          time,
+          time,
+          'queued',
+          provider,
+          id,
+          prompt.trim()
+        )
+
+      if(t.title==='Chat baru'){
+        db.prepare('UPDATE xia_threads SET title=? WHERE id=?')
+          .run(prompt.trim().slice(0,48),id)
+      }
+
+      db.exec('COMMIT')
+    }catch(e){
+      db.exec('ROLLBACK')
+      throw e
+    }
+  }
+
   const all = () =>
-    db.prepare('SELECT * FROM tasks ORDER BY created DESC, rowid DESC').all()
+    db.prepare('SELECT * FROM tasks WHERE chatId IS NULL ORDER BY created DESC, rowid DESC').all()
   let online = false,
     busy = false,
     checking = false
@@ -299,18 +490,19 @@ export function createAgent({
           throw new PublicError(
             'Penyedia tidak tersedia. Periksa kunci API atau gunakan model lokal.',
           )
-        const reservation = reserve(task)
+        const reservation = planMode && task.provider === 'openai' ? null : reserve(task)
         const result = await cloudReply(
           task,
           keys[task.provider].trim(),
           transport,
         )
-        db.prepare('UPDATE costs SET rupiah=? WHERE id=?').run(
+        if (reservation) db.prepare('UPDATE costs SET rupiah=? WHERE id=?').run(
           result.cost,
           reservation,
         )
         answer = result.answer
       }
+      if (task.chatId && answer.length > 20000) answer = answer.slice(0,20000) + '\n[Jawaban dibatasi panjang penyimpanan.]'
       db.prepare("UPDATE tasks SET status='review',answer=? WHERE id=?").run(
         answer,
         task.id,
@@ -341,7 +533,14 @@ export function createAgent({
     delay = 0,
     provider = 'local',
     consent,
+    context,
   }) {
+    if(typeof action==='string' && action.startsWith('chat-')) return chatAction({action,id,provider,prompt,consent,context})
+    if (action === 'memory-save') {
+      if (typeof prompt !== 'string' || prompt.length > 2000) fail('Memory maksimal 2000 karakter.')
+      db.prepare('INSERT INTO nala_memory(id,text) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET text=excluded.text').run(prompt.trim())
+      return
+    }
     if (action === 'add') {
       if (
         typeof kind !== 'string' ||
@@ -352,7 +551,7 @@ export function createAgent({
         ![0, 15, 60, 180, -1].includes(delay)
       )
         fail('Periksa isi tugas, kategori, dan jadwal.')
-      if (db.prepare('SELECT count(*) AS n FROM tasks').get().n >= 250)
+      if (db.prepare('SELECT count(*) AS n FROM tasks WHERE chatId IS NULL').get().n >= 250)
         fail('Hapus beberapa tugas lama. Batas penyimpanan 250 tugas.')
       if (delay === -1) provider = 'local'
       validate(provider, kind, consent, prompt.trim())
@@ -373,7 +572,7 @@ export function createAgent({
     }
     if (typeof id !== 'string') fail('ID tidak valid')
     const task = db.prepare('SELECT * FROM tasks WHERE id=?').get(id)
-    if (!task) fail('Tugas tidak ditemukan', 404)
+    if (!task || task.chatId) fail('Tugas tidak ditemukan', 404)
     const transitions = {
       done: ['review', 'note'],
       retry: ['failed', 'note'],
@@ -432,7 +631,7 @@ export function createAgent({
         if (!(await identity.accept(req.headers.authorization)))
           fail(
             firebase
-              ? 'Sesi tidak valid atau akun bukan pemilik Nala.'
+              ? 'Sesi tidak valid atau akun bukan pemilik XIA AI.'
               : 'Kode akses tidak cocok. Lihat terminal server.',
             401,
           )
@@ -514,23 +713,26 @@ if (
     cloudModels.openai = { name: plus.name, input: 0, output: 0 }
   }
   const app = createAgent({
-    transport: plus?.transport,
+    transport: plus ? (url, opts) =>
+      url === 'https://api.anthropic.com/v1/messages' ? fetch(url, opts) : plus.transport(url, opts)
+      : undefined,
     firebase,
     path: resolve(folder, 'tasks.sqlite'),
     model,
     keys: {
       openai: plus ? 'chatgpt-plan' : process.env.OPENAI_API_KEY,
       gemini: process.env.GEMINI_API_KEY,
+      claude: process.env.ANTHROPIC_API_KEY,
     },
     limit: Number(process.env.NALA_API_LIMIT_IDR ?? 80000),
   })
 
   app.server.listen(4321, lan ? '0.0.0.0' : '127.0.0.1', () => {
     if (firebase)
-      console.log('Nala • Firebase aktif. Dashboard  http://127.0.0.1:4321/')
+      console.log('XIA AI • Firebase aktif. Dashboard  http://127.0.0.1:4321/')
     else
       console.log(
-        '\nNALA 3 AI    ' +
+        '\nXIA AI · 4 MODEL    ' +
           model +
           '\nDashboard  http://127.0.0.1:4321/#' +
           app.token +

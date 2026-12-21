@@ -1,11 +1,18 @@
 {
   "expo": {
-    "name": "Nala",
+    "name": "XIA AI",
     "slug": "nala-personal",
     "version": "0.3.0",
     "userInterfaceStyle": "light",
-    "android": { "package": "id.nala.personal" },
-    "ios": { "bundleIdentifier": "id.nala.personal" },
-    "web": { "bundler": "metro", "name": "Nala" }
+    "android": {
+      "package": "id.nala.personal"
+    },
+    "ios": {
+      "bundleIdentifier": "id.nala.personal"
+    },
+    "web": {
+      "bundler": "metro",
+      "name": "XIA AI"
+    }
   }
 }

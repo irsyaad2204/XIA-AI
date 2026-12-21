@@ -5,6 +5,7 @@
   "version": "0.3.0",
   "main": "index.js",
   "dependencies": {
+    "@xmldom/xmldom": "^0.8.15",
     "expo": "~58.1.4",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
@@ -14,7 +15,9 @@
     "firebase": "^13.5.1",
     "firebase-admin": "^14.7.0",
     "jose": "^6.3.1",
+    "jszip": "^3.10.1",
     "lucide-react-native": "^1.94.0",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",

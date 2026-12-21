@@ -93,9 +93,9 @@ export function createIdentity(db, firebase, localToken, now) {
       await firebase.send({
         token,
         notification: {
-          title: 'Nala',
+          title: 'XIA AI',
           body: test
-            ? 'Notifikasi Nala terhubung.'
+            ? 'Notifikasi XIA AI terhubung.'
             : 'Ada draf baru di Tinjauan.',
         },
         android: { ttl: 3600000, notification: { channelId: 'nala-review' } },

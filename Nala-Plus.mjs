@@ -166,7 +166,7 @@ export async function login(folder) {
   })
 
   if (!saved.client) {
-    query.set('agent_name_hint', 'Nala')
+    query.set('agent_name_hint', 'XIA AI')
   }
 
   if (process.argv.includes('--consent')) {
@@ -206,7 +206,7 @@ export async function login(folder) {
             <!DOCTYPE html>
             <html>
             <head>
-              <title>Nala AI</title>
+              <title>XIA AI</title>
               <style>
                 body {
                   background: #101114;
@@ -244,7 +244,7 @@ export async function login(folder) {
             </head>
             <body>
               <div class="card">
-                <h1>Nala AI</h1>
+                <h1>XIA AI</h1>
 
                 <p>
                   Hubungkan akun ChatGPT untuk menggunakan
@@ -397,7 +397,7 @@ export async function login(folder) {
 
   console.log('Model aktif:', name)
 
-  // Penghubung antara server Nala dan ChatGPT
+  // Penghubung antara server XIA AI dan ChatGPT
   async function transport(url, opts) {
     // Gemini tetap menggunakan API miliknya
     if (
