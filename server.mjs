@@ -507,12 +507,19 @@ if (
   const model = process.env.NALA_MODEL || 'qwen3:4b-instruct'
   const lan = process.argv.includes('--lan')
   const firebase = await configuredAuth(process.env, lan)
+  let plus
+  if (process.argv.includes('--plus')) {
+    const { login } = await import('./Nala-Plus.mjs')
+    plus = await login(folder)
+    cloudModels.openai = { name: plus.name, input: 0, output: 0 }
+  }
   const app = createAgent({
+    transport: plus?.transport,
     firebase,
     path: resolve(folder, 'tasks.sqlite'),
     model,
     keys: {
-      openai: process.env.OPENAI_API_KEY,
+      openai: plus ? 'chatgpt-plan' : process.env.OPENAI_API_KEY,
       gemini: process.env.GEMINI_API_KEY,
     },
     limit: Number(process.env.NALA_API_LIMIT_IDR ?? 80000),

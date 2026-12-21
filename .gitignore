@@ -48,3 +48,5 @@ google-services.json
 admin.json
 .env.*
 !.env.example
+
+*.bak
