@@ -1,3 +1,4 @@
+import XiaOrchestrator from './XiaOrchestrator'
 import { login, disconnect } from './account'
 import { pushAvailable, androidToken } from './push'
 import React, { useEffect, useState, useRef } from 'react'
@@ -83,6 +84,7 @@ const pages = [
   ['Selesai', CheckCheck],
   ['Pengaturan', Settings2],
   ['Chat', MessageCircle],
+  ['Agent', ListOrdered],
 ]
 const times = [
   [0, 'Sekarang'],
@@ -733,7 +735,7 @@ function Screen() {
           <View style={{ paddingLeft: 10, marginBottom: 40 }}>
             <Logo />
           </View>
-          {[5, 0, 1, 2, 3].map(nav)}
+          {[6, 5, 0, 1, 2, 3].map(nav)}
           <View style={{ marginTop: 'auto', padding: 12, gap: 5 }}>
             {status}
             <T s={12} c={sub}>
@@ -757,7 +759,7 @@ function Screen() {
           <Btn on={() => go(4)}>{status}</Btn>
         </View>
       )}
-      {page === 5 ? <ChatPanel data={data} request={request} busy={busy} error={error} /> : <ScrollView
+      {page === 6 ? <XiaOrchestrator data={data} request={request} busy={busy} error={error} /> : page === 5 ? <ChatPanel data={data} request={request} busy={busy} error={error} /> : <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"
         style={grow}
@@ -1318,7 +1320,7 @@ function Screen() {
             },
           ]}
         >
-          {[5, 0, 1, 2, 3, 4].map(nav)}
+          {[6, 5, 0, 1, 2, 3, 4].map(nav)}
         </View>
       )}
       {when && (

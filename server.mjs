@@ -1,3 +1,4 @@
+import { createOrchestrator, plannerInstruction } from './xia-orchestrator.mjs'
 import { configuredAuth, createIdentity } from './firebase-server.mjs'
 import { createKnowledge } from './xia-rag.mjs'
 import { createProjectTools, parseToolCall } from './xia-tools.mjs'
@@ -33,6 +34,8 @@ export function charge(provider, input, output) {
   )
 }
 function instruction(job) {
+  const planSystem = plannerInstruction(job)
+  if(planSystem) return planSystem
   return (
     'Kamu XIA AI, asisten pribadi. Jawab langsung dalam bahasa Indonesia kecuali diminta lain. Kamu mengolah teks dan dapat mengusulkan alat proyek ketika diizinkan. Kamu tidak memiliki akses langsung ke internet, file, shell, atau akun. ' +
     (job.kind === 'chat'
@@ -53,6 +56,8 @@ function holdFor(task) {
   )
 }
 class PublicError extends Error {}
+
+class Retry503 extends PublicError {}
 async function cloudReply(job, key, transport) {
   if (job.provider === 'claude') {
     const res = await transport('https://api.anthropic.com/v1/messages', {
@@ -127,6 +132,10 @@ async function cloudReply(job, key, transport) {
     signal: AbortSignal.timeout(120000),
   })
   if (!res.ok) {
+    if(g && res.status===503)
+      throw new Retry503(
+        'Gemini HTTP 503. Layanan sementara tidak tersedia.'
+      )
     const tip = [401, 403].includes(res.status)
       ? 'Periksa kunci dan izin model.'
       : res.status === 429
@@ -283,6 +292,7 @@ export function createAgent({
     return {
       push: identity.state(),
       tasks: all(),
+      plans: orchestrator.list(),
       chats: chats(),
       knowledge: knowledge.list(),
       projectTools: project.enabled,
@@ -343,6 +353,45 @@ export function createAgent({
 
   if(!cols.includes('chatId')) db.exec("ALTER TABLE tasks ADD COLUMN chatId TEXT")
   if(!cols.includes('message')) db.exec("ALTER TABLE tasks ADD COLUMN message TEXT")
+
+  if(!cols.includes('retryCount'))
+    db.exec("ALTER TABLE tasks ADD COLUMN retryCount INTEGER NOT NULL DEFAULT 0")
+
+  const orchestrator = createOrchestrator({
+    db,
+    now,
+    fail,
+
+    validateBatch(jobs){
+
+      let estimated = 0
+
+      for(const j of jobs){
+
+        validate(
+          j.provider,
+          j.kind,
+          j.provider,
+          j.prompt
+        )
+
+        if(
+          j.provider!=='local' &&
+          !(planMode && j.provider==='openai')
+        ){
+          estimated += holdFor(j)
+        }
+      }
+
+      if(
+        estimated + spent(monthOf(now())) > limit
+      ){
+        fail(
+          'Estimasi gabungan melebihi anggaran. Pilih Qwen3.'
+        )
+      }
+    }
+  })
 
   function chats(){
     return db.prepare("SELECT * FROM xia_threads ORDER BY created DESC, rowid DESC").all().map(t=>({
@@ -573,12 +622,33 @@ export function createAgent({
         answer = result.answer
       }
       if (task.chatId && answer.length > 20000) answer = answer.slice(0,20000) + '\n[Jawaban dibatasi panjang penyimpanan.]'
-      db.prepare("UPDATE tasks SET status='review',answer=? WHERE id=?").run(
+      db.prepare("UPDATE tasks SET status='review',error='',answer=? WHERE id=?").run(
         answer,
         task.id,
       )
       void identity.notify().catch(() => {})
     } catch (e) {
+
+      if(e instanceof Retry503 && task.retryCount<2){
+
+        const count = task.retryCount + 1
+
+        const delay =
+          (count===1 ? 15000 : 45000) +
+          Math.floor(Math.random()*5000)
+
+        db.prepare(
+          "UPDATE tasks SET status='queued',runAt=?,retryCount=?,error=? WHERE id=? AND status='running'"
+        ).run(
+          now()+delay,
+          count,
+          'Gemini HTTP 503. Retry otomatis '+count+'/2 dijadwalkan.',
+          task.id
+        )
+
+        return
+      }
+
       const msg =
         e instanceof PublicError
           ? e.message
@@ -663,7 +733,7 @@ export function createAgent({
     else if (action === 'retry') {
       validate(provider, task.kind, consent, task.prompt)
       db.prepare(
-        "UPDATE tasks SET status='queued',error='',runAt=?, provider=? WHERE id=?",
+        "UPDATE tasks SET status='queued',error='',retryCount=0,runAt=?, provider=? WHERE id=?",
       ).run(now(), provider, id)
     } else if (action === 'stop')
       db.prepare(
@@ -814,6 +884,11 @@ export function createAgent({
           ) {
             if (!firebase) fail('Perlu login Firebase.', 403)
             await identity.change(data)
+          } else if(
+            typeof data.action==='string' &&
+            data.action.startsWith('plan-')
+          ){
+            orchestrator.change(data)
           } else update(data)
         } else if (req.method !== 'GET') fail('Metode salah', 405)
         return json(200, state())
