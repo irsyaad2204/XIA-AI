@@ -368,7 +368,7 @@ export default function ChatPanel({data,request,busy,error}){
 
           {t.toolCall&&<View style={{borderWidth:1,borderColor:'#ddd8cd',padding:10,borderRadius:10,gap:6}}>
             <Text style={{fontWeight:'bold'}}>
-              Rencana alat (belum dijalankan)
+              Rencana alat
             </Text>
             <Text selectable>
               {t.toolCall.tool} · {t.toolCall.path}
@@ -376,7 +376,7 @@ export default function ChatPanel({data,request,busy,error}){
             </Text>
 
             {t.id===last?.id&&data.projectTools&&
-              <Button active disabled={busy||waiting} onPress={runTool}>{['create_file','replace_text'].includes(t.toolCall.tool)?'Tinjau perubahan':'Setujui baca lokal'}</Button>}
+              <Button active disabled={busy||waiting} onPress={runTool}>{['create_file','replace_text'].includes(t.toolCall.tool)?'Tinjau perubahan':t.toolCall.tool==='check_js'?'Jalankan cek sintaks':'Setujui baca lokal'}</Button>}
           </View>}
 
           <Text style={{fontWeight:'bold'}}>XIA AI · {models[provider]}</Text>
@@ -508,7 +508,7 @@ export default function ChatPanel({data,request,busy,error}){
         </View>}
         {data.writer?.enabled&&
           <Text style={{fontSize:12}}>
-            Tulis lokal: xia-write-sandbox (Qwen3 saja)
+            Tulis dan cek sintaks: xia-write-sandbox (Qwen3 saja)
           </Text>
         }
 
