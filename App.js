@@ -387,7 +387,7 @@ function Screen() {
     poll.current = true
     const n = ++seq.current
     const controller = new AbortController(),
-      timer = setTimeout(() => controller.abort(), 8000)
+      timer = setTimeout(() => controller.abort(), ['rag-find','tool-preview'].includes(body?.action) ? 120000 : 8000)
     if (body) setBusy(true)
     try {
       const url = host.trim().replace(/\/$/, '')
@@ -422,7 +422,7 @@ function Screen() {
       setData(result)
       setError('')
       setConnected(true)
-      return true
+      return ['rag-find','tool-preview'].includes(body?.action) ? result : true
     } catch (e) {
       if (n === seq.current)
         setError(

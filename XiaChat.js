@@ -60,6 +60,23 @@ export default function ChatPanel({data,request,busy,error}){
   const [approved,setApproved]=useState('')
   const [remove,setRemove]=useState(false)
   const [copied,setCopied]=useState('')
+  const [toolMode,setToolMode]=useState(false)
+  const [toolPreview,setToolPreview]=useState(null)
+  const [hits,setHits]=useState([])
+  const [searched,setSearched]=useState('')
+  const [showDocs,setShowDocs]=useState(false)
+  const [deleteDoc,setDeleteDoc]=useState('')
+  const docs=data.knowledge||[]
+  const shown=searched===draft.trim()?hits:[]
+  async function findRefs(){
+    const q=draft.trim()
+    const result=await request({action:'rag-find',prompt:q})
+    if(result){
+      setHits(result.ragResults||[])
+      setSearched(q)
+      setApproved('')
+    }
+  }
 
   const scroll=useRef(null)
 
@@ -73,9 +90,38 @@ export default function ChatPanel({data,request,busy,error}){
   const route=data.routes?.[provider]
   const last=turns[turns.length-1]
 
+  const preview=toolPreview&&toolPreview.thread===active?.id&&toolPreview.turn===last?.id?toolPreview:null
+
   const consentKey=JSON.stringify([
-    active?.id,draft,context,turns.length,last?.status
+    active?.id,draft,context,turns.length,
+    last?.status,shown.map(x=>x.id),
+    toolMode,preview?.id
   ])
+
+  async function runTool(){
+    if(!active||!last?.toolCall||busy||waiting) return
+
+    const result=await request({
+      action:'tool-preview',
+      id:active.id,
+      turn:last.id,
+      approved:true
+    })
+
+    if(result?.toolPreview){
+      setToolPreview({
+        ...result.toolPreview,
+        thread:active.id
+      })
+
+      setDraft(result.toolPreview.result.write?'':'Analisis hasil alat untuk menjawab pertanyaan sebelumnya.')
+      setToolMode(false)
+      setHits([])
+      setSearched('')
+      setWithMemory(false)
+      setApproved('')
+    }
+  }
 
   const confirmed=approved===consentKey
 
@@ -84,13 +130,8 @@ export default function ChatPanel({data,request,busy,error}){
   },[active?.id,turns.length,last?.status])
 
   function reset(){
-    setDraft('')
-    setWithMemory(false)
-    setApproved('')
-    setRemove(false)
-    setCopied('')
+    setDraft('');setWithMemory(false);setApproved('');setRemove(false);setCopied('');setHits([]);setSearched('');setToolMode(false);setToolPreview(null)
   }
-
   async function create(){
     if(await request({
       action:'chat-new',
@@ -104,6 +145,7 @@ export default function ChatPanel({data,request,busy,error}){
   async function send(){
     if(
       !active ||
+      preview?.result.write ||
       !draft.trim() ||
       waiting ||
       busy ||
@@ -115,10 +157,7 @@ export default function ChatPanel({data,request,busy,error}){
       action:'chat-send',
       id:active.id,
       provider,
-      consent:provider,
-      prompt:draft,
-      context
-    })){
+      consent:provider,prompt:draft,context,references:shown.map(x=>x.id),toolMode,...(preview?{toolResultId:preview.id}:{})})){
       reset()
     }
   }
@@ -166,9 +205,21 @@ export default function ChatPanel({data,request,busy,error}){
         + Buat chat
       </Button>
 
-      <Text style={{fontWeight:'bold'}}>
-        Riwayat chat ({chats.length}/12)
-      </Text>
+    <Button onPress={()=>setShowDocs(!showDocs)}>Knowledge Base ({docs.length})</Button>
+    {showDocs&&<View style={{gap:6}}>
+      <Text style={{fontSize:11,color:'#726f69'}}>Impor dari terminal: node xia-rag.mjs import "lokasi-file"</Text>
+      <ScrollView style={{maxHeight:160}}>
+        {docs.map(d=><View key={d.id} style={{gap:4,paddingVertical:6}}>
+          <Text>{d.name} · {d.chunks} potongan</Text>
+          <Button disabled={busy} onPress={async()=>{
+            if(deleteDoc!==d.id){setDeleteDoc(d.id);return}
+            if(await request({action:'rag-remove',id:d.id})){setDeleteDoc('');setHits([]);setApproved('')}
+          }}>{deleteDoc===d.id?'Konfirmasi hapus':'Hapus sumber'}</Button>
+        </View>)}
+      </ScrollView>
+      <Text style={{fontSize:11,color:'#726f69'}}>Menghapus sumber tidak menghapus kutipan dalam chat lama.</Text>
+    </View>}
+    <Text style={{fontWeight:'bold'}}>Riwayat chat ({chats.length}/12)</Text>
 
       <ScrollView
         horizontal={!desktop}
@@ -300,9 +351,35 @@ export default function ChatPanel({data,request,busy,error}){
                 {t.message}
               </Text>
 
-              <Text style={{fontWeight:'bold'}}>
-                XIA AI · {models[provider]}
-              </Text>
+          {!!t.sources?.length&&<View style={{gap:3,padding:8,backgroundColor:'#f4f1eb',borderRadius:8}}>
+            <Text style={{fontWeight:'bold'}}>Kutipan sumber</Text>
+            {t.sources.map(r=><Text selectable key={r.ref} style={{fontSize:12,lineHeight:18}}>
+              [{r.ref}] {r.name}{r.page?' · hal. '+r.page:''} · bagian {r.part}{'\n'}{r.text}
+            </Text>)}
+          </View>}
+          {t.toolResult&&<View style={{backgroundColor:'#f4f1eb',padding:8,borderRadius:8}}>
+            <Text style={{fontWeight:'bold'}}>
+              Hasil alat: {t.toolResult.call.tool} · {t.toolResult.call.path}
+            </Text>
+            <Text selectable style={{fontSize:12,lineHeight:18}}>
+              {t.toolResult.text}
+            </Text>
+          </View>}
+
+          {t.toolCall&&<View style={{borderWidth:1,borderColor:'#ddd8cd',padding:10,borderRadius:10,gap:6}}>
+            <Text style={{fontWeight:'bold'}}>
+              Rencana alat (belum dijalankan)
+            </Text>
+            <Text selectable>
+              {t.toolCall.tool} · {t.toolCall.path}
+              {t.toolCall.start?' · baris '+t.toolCall.start+'–'+(t.toolCall.start+t.toolCall.lines-1):''}
+            </Text>
+
+            {t.id===last?.id&&data.projectTools&&
+              <Button active disabled={busy||waiting} onPress={runTool}>{['create_file','replace_text'].includes(t.toolCall.tool)?'Tinjau perubahan':'Setujui baca lokal'}</Button>}
+          </View>}
+
+          <Text style={{fontWeight:'bold'}}>XIA AI · {models[provider]}</Text>
 
               {t.answer?(
                 <>
@@ -338,10 +415,7 @@ export default function ChatPanel({data,request,busy,error}){
             <TextInput
               multiline
               value={draft}
-              onChangeText={v=>{
-                setDraft(v)
-                setApproved('')
-              }}
+              onChangeText={v=>{setDraft(v);setApproved('');setHits([]);setSearched('')}}
               maxLength={3000}
               placeholder="Tanya apa saja…"
               style={{
@@ -355,14 +429,111 @@ export default function ChatPanel({data,request,busy,error}){
               }}
             />
 
-            {!!data.memory&&(
-              <Button active={withMemory} onPress={()=>{
-                setWithMemory(!withMemory)
-                setApproved('')
-              }}>
-                {withMemory?'Memory aktif':'Gunakan memory'}
-              </Button>
-            )}
+        <Button
+          active={toolMode}
+          disabled={busy||waiting||!!preview||!data.projectTools}
+          onPress={()=>{
+            setToolMode(!toolMode)
+            setHits([])
+            setSearched('')
+            setApproved('')
+          }}>
+          {toolMode?'Mode alat proyek aktif':'Mode alat proyek'}
+        </Button>
+
+        {!data.projectTools&&
+          <Text style={{fontSize:11,color:'#726f69'}}>
+            Atur XIA_PROJECT_ROOT di .env dan gunakan server lokal tanpa --lan.
+          </Text>}
+
+        {toolMode&&<Text style={{fontSize:12}}>
+          Model boleh mengusulkan daftar atau pembacaan file.
+          Aksi menunggu persetujuan.
+        </Text>}
+
+        {preview&&<View style={{gap:5,backgroundColor:'#f4f1eb',padding:9,borderRadius:10}}>
+          <Text style={{fontWeight:'bold'}}>{preview.result.write?'Tinjau sebelum menyimpan':'Tinjau hasil alat sebelum dikirim'}</Text>
+
+          <Text>{preview.result.call.path}</Text>
+
+          <ScrollView style={{maxHeight:160}}>
+            <Text selectable style={{fontSize:12,lineHeight:18}}>
+              {preview.result.text}
+            </Text>
+          </ScrollView>
+
+          <Text style={{fontSize:11,color:'#726f69'}}>
+            Isi file dapat memuat informasi rahasia.
+            Kirim hanya setelah diperiksa.
+          </Text>
+
+          {preview.result.write&&
+            <Button
+              active
+              disabled={busy||waiting}
+              onPress={async()=>{
+
+                if(await request({
+                  action:'write-apply',
+                  id:active.id,
+                  turn:preview.turn,
+                  previewId:preview.id,
+                  approved:true
+                })) reset()
+
+              }}
+            >
+              Setujui dan simpan file
+            </Button>
+          }
+
+          <Button onPress={()=>{setToolPreview(null);setApproved('')}}>Lepas hasil alat</Button>
+        </View>}
+
+        <Button disabled={busy||waiting||toolMode||!!preview||!draft.trim()||!docs.length} onPress={findRefs}>
+          {busy?'Memproses…':'Cari referensi lokal'}
+        </Button>
+        {!!searched&&searched===draft.trim()&&!shown.length&&<Text style={{fontSize:12}}>Tidak ada kutipan terpilih.</Text>}
+        {!!shown.length&&<View style={{gap:4}}>
+          <Text style={{fontWeight:'bold'}}>Tinjau kutipan sebelum kirim ({shown.length})</Text>
+          <ScrollView style={{maxHeight:170}}>
+            {shown.map((r,i)=><View key={r.id} style={{gap:4,padding:7,backgroundColor:'#f4f1eb'}}>
+              <Text selectable style={{fontSize:12,fontWeight:'bold'}}>
+                [R{i+1}] {r.name}{r.page?' · hal. '+r.page:''} · bagian {r.part}
+              </Text>
+              <Text selectable style={{fontSize:12}}>{r.text}</Text>
+              <Button onPress={()=>{setHits(old=>old.filter(x=>x.id!==r.id));setApproved('')}}>Lepas kutipan</Button>
+            </View>)}
+          </ScrollView>
+        </View>}
+        {data.writer?.enabled&&
+          <Text style={{fontSize:12}}>
+            Tulis lokal: xia-write-sandbox (Qwen3 saja)
+          </Text>
+        }
+
+        {data.writer?.last&&
+          <Button
+            disabled={busy||waiting||!!preview}
+            onPress={async()=>{
+
+              if(await request({
+                action:'write-undo',
+                previewId:data.writer.last.id,
+                approved:true
+              })) reset()
+
+            }}
+          >
+            Batalkan perubahan terakhir: {data.writer.last.path}
+          </Button>
+        }
+
+        {!!data.memory&&<Button active={withMemory} onPress={()=>{
+          setWithMemory(!withMemory);setApproved('')
+        }}>
+          {withMemory?'Memory aktif':'Gunakan memory'}
+        </Button>}
 
             {!!context&&(
               <ScrollView style={{maxHeight:100}}>
@@ -382,7 +553,7 @@ export default function ChatPanel({data,request,busy,error}){
               >
                 {confirmed
                   ? 'Disetujui'
-                  : 'Setujui pengiriman pesan dan riwayat terbaru ke '+models[provider]}
+                  : 'Setujui pengiriman pesan, riwayat, kutipan dan hasil alat ke '+models[provider]}
               </Button>
             )}
 
@@ -392,6 +563,7 @@ export default function ChatPanel({data,request,busy,error}){
                 busy ||
                 waiting ||
                 !route?.ready ||
+                !!preview?.result.write ||
                 !draft.trim() ||
                 (cloud&&!confirmed)
               }
