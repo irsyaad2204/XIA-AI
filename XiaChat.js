@@ -219,7 +219,36 @@ export default function ChatPanel({data,request,busy,error}){
       </ScrollView>
       <Text style={{fontSize:11,color:'#726f69'}}>Menghapus sumber tidak menghapus kutipan dalam chat lama.</Text>
     </View>}
-    <Text style={{fontWeight:'bold'}}>Riwayat chat ({chats.length}/12)</Text>
+    {data.workers&&
+      <View style={{
+        backgroundColor:'#f4f1eb',
+        borderRadius:10,
+        padding:10,
+        gap:4
+      }}>
+
+        <Text style={{fontWeight:'bold'}}>
+          Worker {data.workers.active}/{data.workers.limit}
+        </Text>
+
+        <Text style={{
+          fontSize:12,
+          color:'#726f69'
+        }}>
+          {data.workers.providers.length
+            ? data.workers.providers
+                .map(p=>models[p]||p)
+                .join(' · ')
+            : 'Tidak ada model yang sedang mengerjakan tugas'
+          }
+        </Text>
+
+      </View>
+    }
+
+    <Text style={{fontWeight:'bold'}}>
+      Riwayat chat ({chats.length}/12)
+    </Text>
 
       <ScrollView
         horizontal={!desktop}

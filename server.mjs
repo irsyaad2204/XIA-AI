@@ -233,10 +233,16 @@ export function createAgent({
   embed,
   projectRoot='',
   writeRoot='',
+  workers=2,
   limit = 80000,
 } = {}) {
   if (!/^[a-z0-9_.-]+:[a-z0-9_.-]+$/i.test(model) || /cloud/i.test(model))
     throw Error('Pilih model lokal, misalnya qwen3:4b-instruct')
+  if(![1,2].includes(workers))
+    throw Error('XIA_WORKERS hanya boleh 1 atau 2.')
+
+  const activeProviders = new Set()
+
   const db = new DatabaseSync(path)
   const knowledge = createKnowledge(db,{embed})
   const project = withTerminal(createProjectTools(projectRoot),writeRoot)
@@ -281,6 +287,12 @@ export function createAgent({
       knowledge: knowledge.list(),
       projectTools: project.enabled,
       writer: writer.state(),
+
+      workers: {
+        limit: workers,
+        active: activeProviders.size,
+        providers: [...activeProviders]
+      },
       model,
       online,
       memory: memory(),
@@ -494,7 +506,6 @@ export function createAgent({
   const all = () =>
     db.prepare('SELECT * FROM tasks WHERE chatId IS NULL ORDER BY created DESC, rowid DESC').all()
   let online = false,
-    busy = false,
     checking = false
   async function check() {
     if (checking) return
@@ -508,12 +519,24 @@ export function createAgent({
     }
   }
   async function tick() {
-    if (busy) return
-    const task = db
-      .prepare(
-        "SELECT * FROM tasks WHERE status='queued' AND runAt<=? AND (provider!='local' OR ?=1) ORDER BY priority DESC,runAt,rowid LIMIT 1",
-      )
-      .get(now(), online ? 1 : 0)
+    if(activeProviders.size>=workers) return
+
+    const active=[...activeProviders]
+
+    const excluded=active.length
+      ? ' AND provider NOT IN ('+
+        active.map(()=>'?').join(',')+')'
+      : ''
+
+    const task=db.prepare(
+      "SELECT * FROM tasks WHERE status='queued' AND runAt<=? AND (provider!='local' OR ?=1)"+
+      excluded+
+      " ORDER BY priority DESC,runAt,rowid LIMIT 1"
+    ).get(
+      now(),
+      online?1:0,
+      ...active
+    )
     if (!task) return
     if (
       !db
@@ -523,7 +546,7 @@ export function createAgent({
         .run(task.id).changes
     )
       return
-    busy = true
+    activeProviders.add(task.provider)
     const local = task.provider === 'local'
     try {
       let answer
@@ -568,7 +591,7 @@ export function createAgent({
       )
       if (local) await check()
     } finally {
-      busy = false
+      activeProviders.delete(task.provider)
     }
   }
   function update({
@@ -877,6 +900,7 @@ if (
     },
     projectRoot: lan ? '' : (process.env.XIA_PROJECT_ROOT || ''),
     writeRoot: lan ? '' : (process.env.XIA_WRITE_ROOT || ''),
+    workers: Number(process.env.XIA_WORKERS ?? 2),
     limit: Number(process.env.NALA_API_LIMIT_IDR ?? 80000),
   })
 
