@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createAgent, charge } from '../server.mjs'
+import { createAgent, charge } from '../backend/server.mjs'
 
 const keys = { gemini: 'dummy-google', openai: 'dummy-openai' }
 const job = (provider, kind = 'code') => ({

@@ -9,8 +9,8 @@ import {
   useWindowDimensions
 } from 'react-native'
 
-import {RichAnswer} from './NalaV2'
-import {Mark} from './Art'
+import {RichAnswer} from '../components/NalaV2'
+import {Mark} from '../components/Art'
 import * as Clipboard from 'expo-clipboard'
 
 const models={
@@ -212,7 +212,7 @@ export default function ChatPanel({data,request,busy,error}){
 
     <Button onPress={()=>setShowDocs(!showDocs)}>Knowledge Base ({docs.length})</Button>
     {showDocs&&<View style={{gap:6}}>
-      <Text style={{fontSize:11,color:'#607086'}}>Impor dari terminal: node xia-rag.mjs import "lokasi-file"</Text>
+      <Text style={{fontSize:11,color:'#607086'}}>Impor dari terminal: npm run knowledge -- import "lokasi-file"</Text>
       <ScrollView style={{maxHeight:160}}>
         {docs.map(d=><View key={d.id} style={{gap:4,paddingVertical:6}}>
           <Text>{d.name} · {d.chunks} potongan</Text>

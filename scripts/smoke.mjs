@@ -1,5 +1,5 @@
 // Uji integrasi opsional. Hanya memakai Ollama di laptop, tanpa menulis ke database pribadi.
-import { createAgent } from './server.mjs'
+import { createAgent } from '../backend/server.mjs'
 import assert from 'node:assert/strict'
 const app = createAgent({ model: process.env.NALA_MODEL || 'qwen3:4b-instruct' })
 await app.check()

@@ -515,7 +515,7 @@ if (
 
     } else {
       throw problem(
-        'Gunakan: node xia-rag.mjs import "lokasi-file" atau node xia-rag.mjs list'
+        'Gunakan: npm run knowledge -- import "lokasi-file" atau npm run knowledge -- list'
       )
     }
 

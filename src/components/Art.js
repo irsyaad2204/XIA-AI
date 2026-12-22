@@ -5,7 +5,7 @@ import {
   Image
 } from 'react-native'
 
-const logo = require('./assets/xia-agent-logo.png')
+const logo = require('../../assets/xia-agent-logo.png')
 
 export function Mark({size=42}) {
 

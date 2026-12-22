@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { createAgent } from '../server.mjs'
-import { configuredAuth } from '../firebase-server.mjs'
+import { createAgent } from '../backend/server.mjs'
+import { configuredAuth } from '../backend/auth/firebase-server.mjs'
 
 test('Mode Firebase yang belum lengkap tidak kembali ke mode lokal', async () => {
   assert.equal(await configuredAuth({}), null)

@@ -10,7 +10,7 @@ import {
 } from 'react-native'
 
 import * as Clipboard from 'expo-clipboard'
-import {RichAnswer} from './NalaV2'
+import {RichAnswer} from '../components/NalaV2'
 
 const names = {
   local: 'Qwen3',

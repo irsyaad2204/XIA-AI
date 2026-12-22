@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createAgent } from '../server.mjs'
+import { createAgent } from '../backend/server.mjs'
 const add = { action: 'add', kind: 'study', prompt: 'Jelaskan pengujian.' }
 const mock = {
   available: async () => ['qwen3:4b-instruct'],

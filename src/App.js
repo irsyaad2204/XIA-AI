@@ -1,8 +1,8 @@
-import XiaApps from './XiaApps'
+import XiaApps from './screens/XiaApps'
 // XIA_AGENT_UI_V1
-import XiaOrchestrator from './XiaOrchestrator'
-import { login, disconnect } from './account'
-import { pushAvailable, androidToken } from './push'
+import XiaOrchestrator from './screens/XiaOrchestrator'
+import { login, disconnect } from './services/account'
+import { pushAvailable, androidToken } from './services/push'
 import React, { useEffect, useState, useRef } from 'react'
 import {
   View,
@@ -44,9 +44,9 @@ import {
   MessageCircle,
   Monitor,
 } from 'lucide-react-native'
-import { Mark, Dawn } from './Art'
-import { MemoryEditor, RichAnswer } from './NalaV2'
-import ChatPanel from './XiaChat'
+import { Mark, Dawn } from './components/Art'
+import { MemoryEditor, RichAnswer } from './components/NalaV2'
+import ChatPanel from './screens/XiaChat'
 
 const ink = '#17253a',
   sub = '#607086',

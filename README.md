@@ -1,6 +1,6 @@
 # XIA Agent · Firebase dan mode lokal
 
-Satu server di laptop menerima permintaan dari dashboard web dan aplikasi Expo. Keduanya membaca antrean SQLite yang sama. Server harus berjalan saat menerima atau mengerjakan tugas. Mode lokal memakai kode akses dan tidak memerlukan Firebase. Untuk login pemilik dan notifikasi Android, ikuti [panduan Firebase](FIREBASE.md). Versi ini belum di-host.
+Satu server di laptop menerima permintaan dari dashboard web dan aplikasi Expo. Keduanya membaca antrean SQLite yang sama. Server harus berjalan saat menerima atau mengerjakan tugas. Mode lokal memakai kode akses dan tidak memerlukan Firebase. Untuk login pemilik dan notifikasi Android, ikuti [panduan Firebase](docs/FIREBASE.md). Versi ini belum di-host.
 
 | Pilihan otomatis | Model | Tujuan teks |
 |---|---|---|
@@ -82,7 +82,7 @@ Pindai QR dengan Expo Go yang kompatibel dengan SDK 58. Masukkan alamat server y
 
 ## Pengembangan
 
-- App.js memuat tampilan web dan mobile. Art.js berisi ilustrasi SVG. Ubah sapaan Irsyad di App.js sesuai kebutuhan.
+- src/App.js memuat tampilan web dan mobile. src/components/Art.js berisi ilustrasi SVG. Ubah sapaan Irsyad di App.js sesuai kebutuhan.
 - server.mjs mengatur antrean, kebijakan tiap kategori, koneksi Ollama, dan API. Penggantian model lokal melalui variabel NALA_MODEL memerlukan nama dan tag yang sama seperti di ollama list.
 - Jalankan npm ci untuk memasang dependensi pengembangan. Gunakan npm run build setelah mengubah antarmuka web. Perbarui NOTICES.txt bila dependensi berubah. 
 - Jalankan npm test untuk pengujian lokal tanpa model. Perintah node smoke.mjs menjalankan tiga tugas contoh dengan model asli, menggunakan database di memori. Perintah npx expo export --platform android memeriksa bundel JavaScript Android. Pembuatan APK membutuhkan tahap kompilasi native terpisah.
