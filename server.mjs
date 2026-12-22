@@ -1,3 +1,4 @@
+import { createAppManager } from './xia-apps.mjs'
 import { createOrchestrator, plannerInstruction } from './xia-orchestrator.mjs'
 import { configuredAuth, createIdentity } from './firebase-server.mjs'
 import { createKnowledge } from './xia-rag.mjs'
@@ -242,6 +243,7 @@ export function createAgent({
   embed,
   projectRoot='',
   writeRoot='',
+  desktopApps=false,
   workers=2,
   limit = 80000,
 } = {}) {
@@ -253,6 +255,13 @@ export function createAgent({
   const activeProviders = new Set()
 
   const db = new DatabaseSync(path)
+  const appManager = createAppManager({
+    db,
+    enabled: desktopApps,
+    now,
+    projectRoot,
+    sandboxRoot: writeRoot
+  })
   const knowledge = createKnowledge(db,{embed})
   const project = withTerminal(createProjectTools(projectRoot),writeRoot)
   const writer = createWriter(writeRoot)
@@ -297,6 +306,7 @@ export function createAgent({
       knowledge: knowledge.list(),
       projectTools: project.enabled,
       writer: writer.state(),
+      apps: appManager.state(),
 
       workers: {
         limit: workers,
@@ -794,6 +804,27 @@ export function createAgent({
             fail('Format salah.')
           }
           if (!data || typeof data !== 'object') fail('Data kosong.')
+          if(data.action==='app-preview'||data.action==='app-open'){
+            const local=[
+              '127.0.0.1',
+              '::1',
+              '::ffff:127.0.0.1'
+            ].includes(req.socket.remoteAddress)
+
+            const hostOK=/^(127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/i.test(req.headers.host||'')
+
+            if(!desktopApps||!local||!hostOK)
+              fail('Akses aplikasi hanya tersedia di laptop lokal.',403)
+
+            if(data.action==='app-preview')
+              return json(200,{
+                ...state(),
+                appPreview:appManager.preview(data.app)
+              })
+
+            await appManager.open(data)
+            return json(200,state())
+          }
           if(data.action==='tool-preview'){
             if(!project.enabled||data.approved!==true)
               fail('Setujui pembacaan lokal dahulu.',403)
@@ -976,6 +1007,7 @@ if (
     },
     projectRoot: lan ? '' : (process.env.XIA_PROJECT_ROOT || ''),
     writeRoot: lan ? '' : (process.env.XIA_WRITE_ROOT || ''),
+    desktopApps: !lan && process.env.XIA_DESKTOP_APPS==='1',
     workers: Number(process.env.XIA_WORKERS ?? 2),
     limit: Number(process.env.NALA_API_LIMIT_IDR ?? 80000),
   })

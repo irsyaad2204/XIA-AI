@@ -1,3 +1,4 @@
+import XiaApps from './XiaApps'
 // XIA_AGENT_UI_V1
 import XiaOrchestrator from './XiaOrchestrator'
 import { login, disconnect } from './account'
@@ -41,6 +42,7 @@ import {
   ArrowUp,
   CalendarDays,
   MessageCircle,
+  Monitor,
 } from 'lucide-react-native'
 import { Mark, Dawn } from './Art'
 import { MemoryEditor, RichAnswer } from './NalaV2'
@@ -86,6 +88,7 @@ const pages = [
   ['Pengaturan', Settings2],
   ['Chat', MessageCircle],
   ['Agent', ListOrdered],
+  ['Aplikasi', Monitor],
 ]
 const times = [
   [0, 'Sekarang'],
@@ -430,7 +433,7 @@ function Screen() {
       setData(result)
       setError('')
       setConnected(true)
-      return ['rag-find','tool-preview'].includes(body?.action) ? result : true
+      return ['rag-find','tool-preview','app-preview'].includes(body?.action) ? result : true
     } catch (e) {
       if (n === seq.current)
         setError(
@@ -747,7 +750,7 @@ function Screen() {
             WORKSPACE
           </T>
 
-          {[0, 6, 5].map(nav)}
+          {[0, 6, 5, 7].map(nav)}
 
           <T c="#8498bd" b s={11}
             style={{paddingHorizontal:12,marginTop:14}}>
@@ -814,7 +817,7 @@ function Screen() {
           <Btn label="Pengaturan model" on={() => go(4)}>{status}</Btn>
         </View>
       )}
-      {page === 6 ? <XiaOrchestrator data={data} request={request} busy={busy} error={error} /> : page === 5 ? <ChatPanel data={data} request={request} busy={busy} error={error} /> : <ScrollView
+      {page === 7 ? <XiaApps data={data} request={request} busy={busy} error={error} /> : page === 6 ? <XiaOrchestrator data={data} request={request} busy={busy} error={error} /> : page === 5 ? <ChatPanel data={data} request={request} busy={busy} error={error} /> : <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"
         style={grow}
@@ -1444,7 +1447,7 @@ function Screen() {
               paddingHorizontal:6
             }}
           >
-            {[0, 6, 5, 1, 2, 3, 4].map(nav)}
+            {[0, 6, 5, 7, 1, 2, 3, 4].map(nav)}
           </ScrollView>
         </View>
       )}
