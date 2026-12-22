@@ -1,3 +1,4 @@
+import { createOffice } from './tools/xia-office.mjs'
 import { createAppManager } from './tools/xia-apps.mjs'
 import { createOrchestrator, plannerInstruction } from './agents/xia-orchestrator.mjs'
 import { configuredAuth, createIdentity } from './auth/firebase-server.mjs'
@@ -244,6 +245,7 @@ export function createAgent({
   projectRoot='',
   writeRoot='',
   desktopApps=false,
+  officeRoot="",
   workers=2,
   limit = 80000,
 } = {}) {
@@ -255,6 +257,7 @@ export function createAgent({
   const activeProviders = new Set()
 
   const db = new DatabaseSync(path)
+  const office = createOffice(officeRoot)
   const appManager = createAppManager({
     db,
     enabled: desktopApps,
@@ -306,6 +309,7 @@ export function createAgent({
       knowledge: knowledge.list(),
       projectTools: project.enabled,
       writer: writer.state(),
+      office: office.state(),
       apps: appManager.state(),
 
       workers: {
@@ -804,6 +808,64 @@ export function createAgent({
             fail('Format salah.')
           }
           if (!data || typeof data !== 'object') fail('Data kosong.')
+          if(data.action==='office-word'){
+
+            const local=[
+              '127.0.0.1',
+              '::1',
+              '::ffff:127.0.0.1'
+            ].includes(req.socket.remoteAddress)
+
+            const hostOK=/^(127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/i.test(req.headers.host||'')
+
+            if(
+              !local ||
+              !hostOK ||
+              !office.state().enabled ||
+              data.approved!==true
+            ){
+              fail(
+                'Ekspor Word hanya dengan persetujuan di laptop lokal.',
+                403
+              )
+            }
+
+            if(typeof data.id!=='string')
+              fail('ID hasil tidak valid.')
+
+            const item=db.prepare(
+              'SELECT id,answer,status,chatId FROM tasks WHERE id=?'
+            ).get(data.id)
+
+            if(
+              !item ||
+              !['review','done'].includes(item.status) ||
+              !item.answer?.trim()
+            ){
+              fail('Draf belum tersedia.',404)
+            }
+
+            if(
+              item.chatId &&
+              (
+                parseToolCall(item.answer) ||
+                parseWriteCall(item.answer) ||
+                parseCheckCall(item.answer)
+              )
+            ){
+              fail(
+                'Analisis hasil alat dahulu sebelum membuat dokumen.'
+              )
+            }
+
+            await office.saveWord(
+              item.id,
+              item.answer
+            )
+
+            return json(200,state())
+          }
+
           if(data.action==='app-preview'||data.action==='app-open'){
             const local=[
               '127.0.0.1',
@@ -1005,6 +1067,7 @@ export async function main() {
     projectRoot: lan ? '' : (process.env.XIA_PROJECT_ROOT || ''),
     writeRoot: lan ? '' : (process.env.XIA_WRITE_ROOT || ''),
     desktopApps: !lan && process.env.XIA_DESKTOP_APPS==='1',
+    officeRoot: lan ? '' : (process.env.XIA_OFFICE_ROOT || ''),
     workers: Number(process.env.XIA_WORKERS ?? 2),
     limit: Number(process.env.NALA_API_LIMIT_IDR ?? 80000),
   })

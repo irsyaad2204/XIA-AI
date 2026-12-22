@@ -451,6 +451,35 @@ export default function ChatPanel({data,request,busy,error}){
                 <>
                   <RichAnswer text={t.answer}/>
 
+  {data.office?.enabled &&
+    !t.toolCall &&
+    t.status==='review' && (
+
+    <Button
+      disabled={busy||waiting}
+      onPress={()=>request({
+        action:'office-word',
+        id:t.id,
+        approved:true
+      })}
+    >
+      Simpan Word (.docx)
+    </Button>
+
+  )}
+
+  {data.office?.last?.id===t.id && (
+    <Text
+      selectable
+      style={{
+        color:'#087e91',
+        fontSize:12
+      }}
+    >
+      Tersimpan di: {data.office.last.path}
+    </Text>
+  )}
+
                   <Button onPress={async()=>{
                     try{
                       await Clipboard.setStringAsync(t.answer)

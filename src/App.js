@@ -1570,6 +1570,27 @@ function Screen() {
                 Draf XIA Agent
               </T>
               <RichAnswer text={detail.answer} />
+
+  {data.office?.enabled &&
+    ['review','done'].includes(detail.status) && (
+      <Btn
+        active
+        disabled={busy}
+        on={()=>request({
+          action:'office-word',
+          id:detail.id,
+          approved:true
+        })}
+      >
+        <T>Simpan Word (.docx)</T>
+      </Btn>
+  )}
+
+  {data.office?.last?.id===detail.id && (
+    <T selectable c={sub}>
+      Tersimpan di: {data.office.last.path}
+    </T>
+  )}
             </>
           )}
           {confirm ? (
