@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "XIA AI",
+    "name": "XIA Agent",
     "slug": "nala-personal",
     "version": "0.3.0",
     "userInterfaceStyle": "light",
@@ -12,7 +12,9 @@
     },
     "web": {
       "bundler": "metro",
-      "name": "XIA AI"
-    }
+      "name": "XIA Agent",
+      "favicon": "./assets/xia-agent-logo.png"
+    },
+    "icon": "./assets/xia-agent-logo.png"
   }
 }

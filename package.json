@@ -1,6 +1,6 @@
 {
-  "name": "nala-personal",
-  "description": "Asisten pribadi lokal",
+  "name": "xia-agent",
+  "description": "XIA Agent - asisten pribadi multi-model",
   "license": "MIT",
   "version": "0.3.0",
   "main": "index.js",

@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 
 import {RichAnswer} from './NalaV2'
+import {Mark} from './Art'
 import * as Clipboard from 'expo-clipboard'
 
 const models={
@@ -34,12 +35,12 @@ function Button({children,onPress,active,disabled}){
       style={{
         padding:10,
         borderRadius:10,
-        backgroundColor:active?'#c7441b':'#f1efeb',
+        backgroundColor:active?'#5548c8':'#eef2f8',
         opacity:disabled?0.45:1
       }}
     >
       <Text style={{
-        color:active?'white':'#23231f',
+        color:active?'white':'#17253a',
         fontWeight:'600'
       }}>
         {children}
@@ -61,6 +62,8 @@ export default function ChatPanel({data,request,busy,error}){
   const [remove,setRemove]=useState(false)
   const [copied,setCopied]=useState('')
   const [toolMode,setToolMode]=useState(false)
+  const [showTools,setShowTools]=useState(false)
+  const [showSidebar,setShowSidebar]=useState(false)
   const [toolPreview,setToolPreview]=useState(null)
   const [hits,setHits]=useState([])
   const [searched,setSearched]=useState('')
@@ -91,6 +94,8 @@ export default function ChatPanel({data,request,busy,error}){
   const last=turns[turns.length-1]
 
   const preview=toolPreview&&toolPreview.thread===active?.id&&toolPreview.turn===last?.id?toolPreview:null
+
+  const forceTools=toolMode||!!preview||!!context||withMemory||shown.length>0
 
   const consentKey=JSON.stringify([
     active?.id,draft,context,turns.length,
@@ -190,13 +195,13 @@ export default function ChatPanel({data,request,busy,error}){
         ))}
       </View>
 
-      <Text style={{fontSize:12,color:'#726f69'}}>
+      <Text style={{fontSize:12,color:'#607086'}}>
         {data.routes?.[model]?.name||model}
         {model==='claude'?' · API berbayar':''}
       </Text>
 
       {!data.routes?.claude?.ready&&(
-        <Text style={{fontSize:11,color:'#726f69'}}>
+        <Text style={{fontSize:11,color:'#607086'}}>
           Claude memerlukan ANTHROPIC_API_KEY dan kredit API.
         </Text>
       )}
@@ -207,7 +212,7 @@ export default function ChatPanel({data,request,busy,error}){
 
     <Button onPress={()=>setShowDocs(!showDocs)}>Knowledge Base ({docs.length})</Button>
     {showDocs&&<View style={{gap:6}}>
-      <Text style={{fontSize:11,color:'#726f69'}}>Impor dari terminal: node xia-rag.mjs import "lokasi-file"</Text>
+      <Text style={{fontSize:11,color:'#607086'}}>Impor dari terminal: node xia-rag.mjs import "lokasi-file"</Text>
       <ScrollView style={{maxHeight:160}}>
         {docs.map(d=><View key={d.id} style={{gap:4,paddingVertical:6}}>
           <Text>{d.name} · {d.chunks} potongan</Text>
@@ -217,11 +222,11 @@ export default function ChatPanel({data,request,busy,error}){
           }}>{deleteDoc===d.id?'Konfirmasi hapus':'Hapus sumber'}</Button>
         </View>)}
       </ScrollView>
-      <Text style={{fontSize:11,color:'#726f69'}}>Menghapus sumber tidak menghapus kutipan dalam chat lama.</Text>
+      <Text style={{fontSize:11,color:'#607086'}}>Menghapus sumber tidak menghapus kutipan dalam chat lama.</Text>
     </View>}
     {data.workers&&
       <View style={{
-        backgroundColor:'#f4f1eb',
+        backgroundColor:'#edf2fa',
         borderRadius:10,
         padding:10,
         gap:4
@@ -233,7 +238,7 @@ export default function ChatPanel({data,request,busy,error}){
 
         <Text style={{
           fontSize:12,
-          color:'#726f69'
+          color:'#607086'
         }}>
           {data.workers.providers.length
             ? data.workers.providers
@@ -284,19 +289,38 @@ export default function ChatPanel({data,request,busy,error}){
       minHeight:0,
       flexDirection:desktop?'row':'column',
       gap:10,
-      padding:12
+      padding:16
     }}>
-      <View style={desktop?{width:230}:undefined}>
-        {side}
-      </View>
+      {!desktop&&!!active&&(
+        <Button onPress={()=>setShowSidebar(v=>!v)}>
+          {showSidebar
+            ? 'Sembunyikan daftar chat'
+            : 'Daftar chat dan model'}
+        </Button>
+      )}
+
+      {(desktop||showSidebar||!active)&&(
+
+        <ScrollView
+          style={desktop
+            ? {width:246,flexGrow:0}
+            : {maxHeight:270,flexGrow:0}}
+          keyboardShouldPersistTaps="handled"
+        >
+          {side}
+        </ScrollView>
+
+      )}
 
       <View style={{
         flex:1,
         minHeight:0,
         minWidth:0,
         backgroundColor:'white',
-        borderRadius:16,
-        padding:14,
+        borderRadius:18,
+        borderWidth:1,
+        borderColor:'#dce4ef',
+        padding:16,
         gap:10
       }}>
         <View style={{
@@ -308,10 +332,10 @@ export default function ChatPanel({data,request,busy,error}){
         }}>
           <View style={{flex:1}}>
             <Text style={{fontSize:20,fontWeight:'bold'}}>
-              XIA AI
+              XIA Agent
             </Text>
 
-            <Text style={{color:'#726f69'}}>
+            <Text style={{color:'#607086'}}>
               {active
                 ? (route?.name||models[provider])+' · '+turns.length+'/20 giliran'
                 : 'Pilih model dan buat chat.'}
@@ -351,7 +375,7 @@ export default function ChatPanel({data,request,busy,error}){
         )}
 
         {!!error&&(
-          <Text style={{color:'#b13b27'}}>{error}</Text>
+          <Text style={{color:'#ad332a'}}>{error}</Text>
         )}
 
         <ScrollView
@@ -361,7 +385,7 @@ export default function ChatPanel({data,request,busy,error}){
           keyboardShouldPersistTaps="handled"
         >
           {!turns.length&&(
-            <Text style={{color:'#726f69',paddingTop:16}}>
+            <Text style={{color:'#607086',paddingTop:16}}>
               Mulai percakapan dengan pertanyaanmu.
               Riwayat tersimpan di laptop.
             </Text>
@@ -371,7 +395,7 @@ export default function ChatPanel({data,request,busy,error}){
             <View key={t.id} style={{gap:10}}>
               <Text selectable style={{
                 alignSelf:'flex-end',
-                backgroundColor:'#f1edff',
+                backgroundColor:'#eeeaff',
                 padding:12,
                 borderRadius:14,
                 maxWidth:'86%',
@@ -380,13 +404,13 @@ export default function ChatPanel({data,request,busy,error}){
                 {t.message}
               </Text>
 
-          {!!t.sources?.length&&<View style={{gap:3,padding:8,backgroundColor:'#f4f1eb',borderRadius:8}}>
+          {!!t.sources?.length&&<View style={{gap:3,padding:8,backgroundColor:'#edf2fa',borderRadius:8}}>
             <Text style={{fontWeight:'bold'}}>Kutipan sumber</Text>
             {t.sources.map(r=><Text selectable key={r.ref} style={{fontSize:12,lineHeight:18}}>
               [{r.ref}] {r.name}{r.page?' · hal. '+r.page:''} · bagian {r.part}{'\n'}{r.text}
             </Text>)}
           </View>}
-          {t.toolResult&&<View style={{backgroundColor:'#f4f1eb',padding:8,borderRadius:8}}>
+          {t.toolResult&&<View style={{backgroundColor:'#edf2fa',padding:8,borderRadius:8}}>
             <Text style={{fontWeight:'bold'}}>
               Hasil alat: {t.toolResult.call.tool} · {t.toolResult.call.path}
             </Text>
@@ -395,7 +419,7 @@ export default function ChatPanel({data,request,busy,error}){
             </Text>
           </View>}
 
-          {t.toolCall&&<View style={{borderWidth:1,borderColor:'#ddd8cd',padding:10,borderRadius:10,gap:6}}>
+          {t.toolCall&&<View style={{borderWidth:1,borderColor:'#dce4ef',padding:10,borderRadius:10,gap:6}}>
             <Text style={{fontWeight:'bold'}}>
               Rencana alat
             </Text>
@@ -408,7 +432,20 @@ export default function ChatPanel({data,request,busy,error}){
               <Button active disabled={busy||waiting} onPress={runTool}>{['create_file','replace_text'].includes(t.toolCall.tool)?'Tinjau perubahan':t.toolCall.tool==='check_js'?'Jalankan cek sintaks':'Setujui baca lokal'}</Button>}
           </View>}
 
-          <Text style={{fontWeight:'bold'}}>XIA AI · {models[provider]}</Text>
+          <View style={{
+            flexDirection:'row',
+            alignItems:'center',
+            gap:8,
+            marginTop:4
+          }}>
+            <Mark size={26}/>
+            <Text style={{
+              fontWeight:'700',
+              color:'#17253a'
+            }}>
+              XIA Agent · {models[provider]}
+            </Text>
+          </View>
 
               {t.answer?(
                 <>
@@ -425,7 +462,7 @@ export default function ChatPanel({data,request,busy,error}){
                 </>
               ):(
                 <Text style={{
-                  color:t.status==='failed'?'#b13b27':'#726f69'
+                  color:t.status==='failed'?'#ad332a':'#607086'
                 }}>
                   {t.error||labels[t.status]||'Menunggu'}
                 </Text>
@@ -438,7 +475,7 @@ export default function ChatPanel({data,request,busy,error}){
           <View style={{
             gap:7,
             borderTopWidth:1,
-            borderColor:'#e8e5de',
+            borderColor:'#dce4ef',
             paddingTop:8
           }}>
             <TextInput
@@ -452,11 +489,36 @@ export default function ChatPanel({data,request,busy,error}){
                 maxHeight:135,
                 padding:10,
                 borderWidth:1,
-                borderColor:'#e8e5de',
+                borderColor:'#dce4ef',
                 borderRadius:12,
                 textAlignVertical:'top'
               }}
             />
+
+        <Button
+          disabled={forceTools}
+          onPress={()=>setShowTools(v=>!v)}
+        >
+          {forceTools
+            ? 'Alat & konteks aktif'
+            : showTools
+              ? 'Sembunyikan alat & konteks'
+              : 'Alat & konteks'}
+        </Button>
+
+        {(showTools||forceTools)&&(
+
+          <ScrollView
+            style={{
+              maxHeight:desktop?240:150,
+              flexGrow:0
+            }}
+            contentContainerStyle={{
+              gap:7,
+              paddingBottom:5
+            }}
+            keyboardShouldPersistTaps="handled"
+          >
 
         <Button
           active={toolMode}
@@ -471,7 +533,7 @@ export default function ChatPanel({data,request,busy,error}){
         </Button>
 
         {!data.projectTools&&
-          <Text style={{fontSize:11,color:'#726f69'}}>
+          <Text style={{fontSize:11,color:'#607086'}}>
             Atur XIA_PROJECT_ROOT di .env dan gunakan server lokal tanpa --lan.
           </Text>}
 
@@ -480,7 +542,7 @@ export default function ChatPanel({data,request,busy,error}){
           Aksi menunggu persetujuan.
         </Text>}
 
-        {preview&&<View style={{gap:5,backgroundColor:'#f4f1eb',padding:9,borderRadius:10}}>
+        {preview&&<View style={{gap:5,backgroundColor:'#edf2fa',padding:9,borderRadius:10}}>
           <Text style={{fontWeight:'bold'}}>{preview.result.write?'Tinjau sebelum menyimpan':'Tinjau hasil alat sebelum dikirim'}</Text>
 
           <Text>{preview.result.call.path}</Text>
@@ -491,7 +553,7 @@ export default function ChatPanel({data,request,busy,error}){
             </Text>
           </ScrollView>
 
-          <Text style={{fontSize:11,color:'#726f69'}}>
+          <Text style={{fontSize:11,color:'#607086'}}>
             Isi file dapat memuat informasi rahasia.
             Kirim hanya setelah diperiksa.
           </Text>
@@ -526,7 +588,7 @@ export default function ChatPanel({data,request,busy,error}){
         {!!shown.length&&<View style={{gap:4}}>
           <Text style={{fontWeight:'bold'}}>Tinjau kutipan sebelum kirim ({shown.length})</Text>
           <ScrollView style={{maxHeight:170}}>
-            {shown.map((r,i)=><View key={r.id} style={{gap:4,padding:7,backgroundColor:'#f4f1eb'}}>
+            {shown.map((r,i)=><View key={r.id} style={{gap:4,padding:7,backgroundColor:'#edf2fa'}}>
               <Text selectable style={{fontSize:12,fontWeight:'bold'}}>
                 [R{i+1}] {r.name}{r.page?' · hal. '+r.page:''} · bagian {r.part}
               </Text>
@@ -568,13 +630,14 @@ export default function ChatPanel({data,request,busy,error}){
               <ScrollView style={{maxHeight:100}}>
                 <Text selectable style={{
                   fontSize:12,
-                  color:'#726f69'
+                  color:'#607086'
                 }}>
                   Memory yang ikut dikirim: {context}
                 </Text>
               </ScrollView>
             )}
 
+        </ScrollView>)}
             {cloud&&(
               <Button
                 active={confirmed}
@@ -601,7 +664,7 @@ export default function ChatPanel({data,request,busy,error}){
               {waiting?'Menunggu jawaban…':'Kirim'}
             </Button>
 
-            <Text style={{fontSize:11,color:'#726f69'}}>
+            <Text style={{fontSize:11,color:'#607086'}}>
               Konteks memakai sampai 6 giliran terbaru dalam batas 6000 byte.
               {cloud
                 ? 'Pesan dan konteks chat dikirim ke provider ini. '+(

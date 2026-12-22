@@ -1,4 +1,4 @@
-# Nala 3 AI · Firebase dan mode lokal
+# XIA Agent · Firebase dan mode lokal
 
 Satu server di laptop menerima permintaan dari dashboard web dan aplikasi Expo. Keduanya membaca antrean SQLite yang sama. Server harus berjalan saat menerima atau mengerjakan tugas. Mode lokal memakai kode akses dan tidak memerlukan Firebase. Untuk login pemilik dan notifikasi Android, ikuti [panduan Firebase](FIREBASE.md). Versi ini belum di-host.
 
@@ -13,7 +13,7 @@ Saat kunci tujuan kosong atau anggaran habis, mode otomatis memilih Qwen3 sebelu
 ## Persiapan
 
 1. Gunakan Node.js 22.22.2 atau 24 LTS dan [Ollama untuk Windows](https://ollama.com/download/windows). Jalankan Ollama. Unduh model sekali lewat PowerShell dengan perintah di bawah.
-2. Hentikan server Nala versi sebelumnya dengan Ctrl+C. Jika pernah memakai versi awal, buat salinan folder .nala-local di profil pengguna sebelum migrasi. Versi ini menggunakan SQLite yang sama. Tugas yang sudah memiliki pilihan model akan mempertahankannya. Tugas lama tanpa informasi model diproses secara lokal.
+2. Hentikan server XIA Agent versi sebelumnya dengan Ctrl+C. Jika pernah memakai versi awal, buat salinan folder .nala-local di profil pengguna sebelum migrasi. Versi ini menggunakan SQLite yang sama. Tugas yang sudah memiliki pilihan model akan mempertahankannya. Tugas lama tanpa informasi model diproses secara lokal.
 3. Ekstrak arsip, lalu buka PowerShell di folder berisi server.mjs. Dashboard siap pakai ada di dist. Tidak perlu memasang paket npm untuk menjalankan dashboard dalam mode lokal.
 
 ~~~powershell
@@ -36,7 +36,7 @@ Simpan lalu jalankan server. Biarkan NALA_AUTH=local untuk mencoba mode lokal te
 node --env-file=.env server.mjs
 ~~~
 
-Buka tautan Dashboard dari terminal termasuk bagian sesudah tanda pagar. Kode akses berubah saat server dimulai ulang. Tunggu hingga 15 detik untuk mendeteksi Ollama. Periksa Pengaturan untuk melihat kunci yang sudah dipasang. Keberhasilan panggilan cloud bergantung pada validitas kunci, kuota, akses model, dan saldo penyedia. ChatGPT Plus tidak mencakup tagihan API ini. Tidak ada pembelian atau pengisian saldo otomatis oleh Nala.
+Buka tautan Dashboard dari terminal termasuk bagian sesudah tanda pagar. Kode akses berubah saat server dimulai ulang. Tunggu hingga 15 detik untuk mendeteksi Ollama. Periksa Pengaturan untuk melihat kunci yang sudah dipasang. Keberhasilan panggilan cloud bergantung pada validitas kunci, kuota, akses model, dan saldo penyedia. ChatGPT Plus tidak mencakup tagihan API ini. Tidak ada pembelian atau pengisian saldo otomatis oleh XIA Agent.
 
 ## Uji penggunaan
 
@@ -47,9 +47,9 @@ Buka tautan Dashboard dari terminal termasuk bagian sesudah tanda pagar. Kode ak
 
 ## Anggaran
 
-Nala membatasi estimasi API gabungan hingga Rp80.000 per bulan kalender WIB secara bawaan, menyisakan Rp20.000 dari target Rp100.000. NALA_API_LIMIT_IDR dapat diturunkan hingga nol. Angka ini hanya mencakup pemakaian API lewat database Nala tersebut. Listrik, internet, pajak, kurs aktual, saldo prabayar, dan aktivitas lain di akun penyedia tidak termasuk.
+XIA Agent membatasi estimasi API gabungan hingga Rp80.000 per bulan kalender WIB secara bawaan, menyisakan Rp20.000 dari target Rp100.000. NALA_API_LIMIT_IDR dapat diturunkan hingga nol. Angka ini hanya mencakup pemakaian API lewat database XIA Agent tersebut. Listrik, internet, pajak, kurs aktual, saldo prabayar, dan aktivitas lain di akun penyedia tidak termasuk.
 
-Nala mencadangkan biaya sebelum setiap permintaan, dengan perkiraan konservatif berdasarkan byte input ditambah 1.024 token cadangan dan batas keluaran 1.800 token. Jika pemakaian dilaporkan, biaya dihitung ulang berdasarkan token. Jika jaringan gagal atau data token tidak tersedia, cadangan tetap tercatat. Menghapus tugas tidak menghapus pemakaian. Penghitungan menggunakan asumsi Rp21.000 per USD dan tarif standar, termasuk ketika layanan memberi kuota gratis. Periksa tagihan langsung di penyedia. Batas aplikasi tidak menjamin nominal tagihan akhir.
+XIA Agent mencadangkan biaya sebelum setiap permintaan, dengan perkiraan konservatif berdasarkan byte input ditambah 1.024 token cadangan dan batas keluaran 1.800 token. Jika pemakaian dilaporkan, biaya dihitung ulang berdasarkan token. Jika jaringan gagal atau data token tidak tersedia, cadangan tetap tercatat. Menghapus tugas tidak menghapus pemakaian. Penghitungan menggunakan asumsi Rp21.000 per USD dan tarif standar, termasuk ketika layanan memberi kuota gratis. Periksa tagihan langsung di penyedia. Batas aplikasi tidak menjamin nominal tagihan akhir.
 
 Tarif teks yang dipakai per sejuta token input dan output, dicek 21 Desember 2026, tersedia di [OpenAI](https://developers.openai.com/api/docs/models/gpt-5.4-mini) sebesar USD 0,75 dan USD 4,50 serta [Google](https://ai.google.dev/gemini-api/docs/pricing) sebesar USD 0,25 dan USD 1,50. Perbarui cloudModels di server.mjs jika tarif berubah.
 
@@ -76,7 +76,7 @@ Pindai QR dengan Expo Go yang kompatibel dengan SDK 58. Masukkan alamat server y
 
 - Mode standar hanya mendengarkan di 127.0.0.1. Mode LAN menggunakan HTTP tanpa enkripsi. Pakai sebatas tes di jaringan privat tepercaya dengan data contoh. Jangan buka port 4321 ke internet. Jangan bagikan kode akses atau tangkapan layar terminal. Memulai ulang server mengganti kode untuk semua perangkat.
 - Database ada di folder .nala-local dalam profil pengguna laptop. Hasil dan permintaan tersimpan sebagai teks biasa di tasks.sqlite. Keluar dari aplikasi tidak menghapusnya. Hapus tugas dari detail untuk menghapus barisnya. Jangan masukkan kata sandi, API key, data jemaah, atau rekam medis.
-- Hanya teks, maksimal 6.000 karakter per tugas dan 250 tugas tersimpan. Tiap permintaan berdiri sendiri. Pecah materi panjang. Model dapat keliru dan tidak memverifikasi rujukan. Nala tidak mengeksekusi kode, membaca repo atau email, mengirim pesan, mengumpulkan tugas, atau menjelajah internet.
+- Hanya teks, maksimal 6.000 karakter per tugas dan 250 tugas tersimpan. Tiap permintaan berdiri sendiri. Pecah materi panjang. Model dapat keliru dan tidak memverifikasi rujukan. XIA Agent tidak mengeksekusi kode, membaca repo atau email, mengirim pesan, mengumpulkan tugas, atau menjelajah internet.
 - Mode lokal dapat dipakai tanpa kunci cloud atau VPS. Unduhan model sekitar 2,5 GB. Perhitungkan kuota unduhan dan listrik laptop. Lama proses tergantung perangkat. Waktu tunggu satu permintaan dibatasi lima menit. Jika model gagal, periksa ollama list, RAM yang tersedia, dan coba prompt lebih pendek.
 - Untuk menonaktifkan fitur cloud di Ollama, ikuti [panduan lokal](https://docs.ollama.com/faq). Sistem ini menggunakan [model lokal Qwen3 4B Instruct](https://ollama.com/library/qwen3:4b-instruct) di 127.0.0.1 port 11434.
 

@@ -17,7 +17,7 @@ notifications?.setNotificationHandler({
 export async function androidToken() {
   if (!notifications) throw Error('Gunakan versi Android dengan Firebase.')
   await notifications.setNotificationChannelAsync('nala-review', {
-    name: 'Tinjauan Nala',
+    name: 'Tinjauan XIA Agent',
     importance: notifications.AndroidImportance.DEFAULT,
   })
   const permission = await notifications.requestPermissionsAsync()

@@ -166,7 +166,7 @@ export async function login(folder) {
   })
 
   if (!saved.client) {
-    query.set('agent_name_hint', 'XIA AI')
+    query.set('agent_name_hint', 'XIA Agent')
   }
 
   if (process.argv.includes('--consent')) {
@@ -206,10 +206,10 @@ export async function login(folder) {
             <!DOCTYPE html>
             <html>
             <head>
-              <title>XIA AI</title>
+              <title>XIA Agent</title>
               <style>
                 body {
-                  background: #101114;
+                  background: #14203a;
                   color: white;
                   font-family: Arial;
                   display: grid;
@@ -219,7 +219,7 @@ export async function login(folder) {
                 }
 
                 .card {
-                  background: #1c1d22;
+                  background: #202e4a;
                   padding: 40px;
                   border-radius: 24px;
                   text-align: center;
@@ -232,8 +232,8 @@ export async function login(folder) {
                 }
 
                 button {
-                  background: white;
-                  color: black;
+                  background: #5548c8;
+                  color: white;
                   border: none;
                   border-radius: 30px;
                   padding: 15px 30px;
@@ -244,7 +244,7 @@ export async function login(folder) {
             </head>
             <body>
               <div class="card">
-                <h1>XIA AI</h1>
+                <h1>XIA Agent</h1>
 
                 <p>
                   Hubungkan akun ChatGPT untuk menggunakan
@@ -397,7 +397,7 @@ export async function login(folder) {
 
   console.log('Model aktif:', name)
 
-  // Penghubung antara server XIA AI dan ChatGPT
+  // Penghubung antara server XIA Agent dan ChatGPT
   async function transport(url, opts) {
     // Gemini tetap menggunakan API miliknya
     if (

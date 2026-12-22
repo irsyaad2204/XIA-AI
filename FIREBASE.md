@@ -1,6 +1,6 @@
-# Menghubungkan akun dan notifikasi Nala
+# Menghubungkan akun dan notifikasi XIA Agent
 
-Mulai dari login di browser laptop. Setelah berhasil, hubungkan Android ke proyek Firebase yang sama. Nala mendukung satu pemilik dan satu HP penerima. Server, antrean SQLite, dan model Ollama tetap berada di laptop. Server harus hidup saat tugas dijalankan.
+Mulai dari login di browser laptop. Setelah berhasil, hubungkan Android ke proyek Firebase yang sama. XIA Agent mendukung satu pemilik dan satu HP penerima. Server, antrean SQLite, dan model Ollama tetap berada di laptop. Server harus hidup saat tugas dijalankan.
 
 ## 1. Buat akun pemilik
 
@@ -36,7 +36,7 @@ Simpan lalu jalankan server.
 node --env-file=.env server.mjs
 ~~~
 
-Pastikan terminal menampilkan Firebase aktif. Buka http://127.0.0.1:4321 dan masuk dengan email serta kata sandi pemilik. Password dikirim oleh SDK klien ke Firebase Authentication. Server Nala memverifikasi token dan UID. Hasil verifikasi disimpan sementara hingga 30 detik atau sampai token berakhir. Sesi login hanya di memori. Muat ulang halaman untuk masuk lagi. Ketika NALA_AUTH=firebase, kode akses lokal tidak bisa dipakai. Tanpa file .env, perintah node server.mjs memakai mode lokal.
+Pastikan terminal menampilkan Firebase aktif. Buka http://127.0.0.1:4321 dan masuk dengan email serta kata sandi pemilik. Password dikirim oleh SDK klien ke Firebase Authentication. Server XIA Agent memverifikasi token dan UID. Hasil verifikasi disimpan sementara hingga 30 detik atau sampai token berakhir. Sesi login hanya di memori. Muat ulang halaman untuk masuk lagi. Ketika NALA_AUTH=firebase, kode akses lokal tidak bisa dipakai. Tanpa file .env, perintah node server.mjs memakai mode lokal.
 
 Jika server gagal memulai, periksa ID proyek, UID, izin akun layanan dan koneksi. Jika masuk gagal, periksa metode Email/Password dan konfigurasi Web. Jangan gunakan opsi --lan bersama mode Firebase. Gunakan localhost atau tempatkan server di belakang proksi HTTPS yang mempertahankan header Host. Jangan membuka port lokal ke internet.
 
@@ -53,7 +53,7 @@ npx expo run:android --device
 ~~~
 
 5. Untuk koneksi USB, masukkan http://127.0.0.1:4321 di aplikasi dan tekan Periksa server. Masuk dengan akun pemilik. Jika kabel tersambung ulang, jalankan kembali perintah adb reverse. Akses aplikasi di luar jaringan laptop memerlukan endpoint HTTPS yang bisa dijangkau HP.
-6. Buka Pengaturan, pilih Aktifkan di HP ini dan berikan izin notifikasi. Coba Uji notifikasi. Pesan yang diterima oleh FCM belum menjamin pesan sudah tampil di perangkat. Periksa izin Android, kanal Tinjauan Nala, kesamaan proyek dan akses API bila pesan tidak tiba.
+6. Buka Pengaturan, pilih Aktifkan di HP ini dan berikan izin notifikasi. Coba Uji notifikasi. Pesan yang diterima oleh FCM belum menjamin pesan sudah tampil di perangkat. Periksa izin Android, kanal Tinjauan XIA Agent, kesamaan proyek dan akses API bila pesan tidak tiba.
 7. Antrekan tugas contoh. Saat draf siap ditinjau, server mengirim pemberitahuan umum tanpa teks tugas, jawaban atau ID tugas. Pengiriman notifikasi dilakukan satu kali. Bila gagal, draf tetap tersedia di Tinjauan.
 
 Token HP tersimpan di SQLite. Mendaftarkan HP baru mengganti penerima sebelumnya. Jika token berubah setelah instalasi ulang, daftarkan HP kembali. Keluar akun tidak menghapus token. Sebelum berpindah perangkat, pilih Matikan notifikasi di Pengaturan melalui web atau Android.

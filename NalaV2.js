@@ -11,7 +11,7 @@ export function MemoryEditor({ value, disabled, onSave }) {
 
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ color: '#726f69', lineHeight: 21 }}>
+      <Text style={{ color: '#607086', lineHeight: 21 }}>
         Simpan profil, preferensi dan proyek. Memory hanya ikut ke tugas
         ketika kamu memilih Gunakan memory. Jika cloud dipilih, periksa
         seluruh teks sebelum menyetujui. Hindari password, API key, atau
@@ -26,18 +26,18 @@ export function MemoryEditor({ value, disabled, onSave }) {
           setDraft(v)
           setNotice('')
         }}
-        placeholder="Contoh: Saya mahasiswa Informatika. Proyek aktif: XIA AI, CuacaKu, PneumoAcoustic."
+        placeholder="Contoh: Saya mahasiswa Informatika. Proyek aktif: XIA Agent, CuacaKu, PneumoAcoustic."
         style={{
           padding: 12,
           borderWidth: 1,
-          borderColor: '#e8e5de',
+          borderColor: '#dce4ef',
           borderRadius: 10,
           minHeight: 130,
           textAlignVertical: 'top'
         }}
       />
 
-      <Text style={{ color: '#726f69' }}>
+      <Text style={{ color: '#607086' }}>
         {draft.length}/2000
       </Text>
 
@@ -53,7 +53,7 @@ export function MemoryEditor({ value, disabled, onSave }) {
         style={{
           padding: 12,
           backgroundColor:
-            disabled || draft === value ? '#ddd' : '#c7441b',
+            disabled || draft === value ? '#ddd' : '#5548c8',
           borderRadius: 10
         }}
       >
@@ -123,7 +123,7 @@ export function RichAnswer({ text }) {
 
       blocks.push(
         <View key={key} style={{
-          backgroundColor: '#23231f',
+          backgroundColor: '#17253a',
           padding: 12,
           borderRadius: 8
         }}>
@@ -135,7 +135,7 @@ export function RichAnswer({ text }) {
           <ScrollView horizontal>
             <Text selectable style={{
               fontFamily: 'monospace',
-              color: '#faf9f6',
+              color: '#f4f7fc',
               lineHeight: 20
             }}>
               {code.join('\n')}
@@ -162,19 +162,19 @@ export function RichAnswer({ text }) {
         <ScrollView horizontal key={key}>
           <View style={{
             borderWidth: 1,
-            borderColor: '#e8e5de'
+            borderColor: '#dce4ef'
           }}>
             {rows.map((r,n) => (
               <View key={n} style={{
                 flexDirection: 'row',
-                backgroundColor: n === 0 ? '#f4f1eb' : 'white'
+                backgroundColor: n === 0 ? '#edf2fa' : 'white'
               }}>
                 {rows[0].map((_,c) => (
                   <Text selectable key={c} style={{
                     width: 150,
                     padding: 8,
                     borderWidth: 0.5,
-                    borderColor: '#e8e5de',
+                    borderColor: '#dce4ef',
                     fontWeight: n === 0 ? 'bold' : 'normal'
                   }}>
                     {inline(r[c] || '')}
@@ -201,7 +201,7 @@ export function RichAnswer({ text }) {
       blocks.push(
         <View key={key} style={{
           height: 1,
-          backgroundColor: '#e8e5de'
+          backgroundColor: '#dce4ef'
         }}/>
       )
     } else if (s.trim()) {
@@ -209,7 +209,7 @@ export function RichAnswer({ text }) {
         <Text selectable key={key} style={{
           fontSize: 14,
           lineHeight: 22,
-          color: '#23231f'
+          color: '#17253a'
         }}>
           {inline(s.replace(/^\s*[-*]\s+/, '• '))}
         </Text>

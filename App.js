@@ -1,3 +1,4 @@
+// XIA_AGENT_UI_V1
 import XiaOrchestrator from './XiaOrchestrator'
 import { login, disconnect } from './account'
 import { pushAvailable, androidToken } from './push'
@@ -45,34 +46,34 @@ import { Mark, Dawn } from './Art'
 import { MemoryEditor, RichAnswer } from './NalaV2'
 import ChatPanel from './XiaChat'
 
-const ink = '#23231f',
-  sub = '#726f69',
-  line = '#e8e5de',
-  orange = '#c7441b',
-  paper = '#faf9f6',
+const ink = '#17253a',
+  sub = '#607086',
+  line = '#dce4ef',
+  orange = '#5548c8',
+  paper = '#f4f7fc',
   web = Platform.OS === 'web'
 const types = {
   code: [
     'Coding',
     CodeXml,
-    '#6152aa',
-    '#f1edff',
+    '#5548c8',
+    '#eeeaff',
     'Tinjau kode atau log error',
     'Cari penyebab error berikut dan beri contoh perbaikan yang bisa diuji.\n\n',
   ],
   study: [
     'Kuliah',
     GraduationCap,
-    '#147464',
-    '#e4f4ed',
+    '#087e91',
+    '#def6f9',
     'Ringkas bahan penelitian',
     'Ringkas teks ini menjadi tujuan, metode, temuan, dan keterbatasan. Tandai informasi yang belum ada.\n\n',
   ],
   personal: [
     'Pribadi',
     Mail,
-    '#af5529',
-    '#fff0db',
+    '#93612b',
+    '#fff3dc',
     'Susun pesan untuk dosen',
     'Buat draf pesan singkat dan sopan untuk menanyakan jadwal bimbingan minggu ini.',
   ],
@@ -167,9 +168,9 @@ function Btn({ children, on, style, disabled, label, active = false }) {
           paddingVertical: 9,
           paddingHorizontal: 12,
           backgroundColor: active
-            ? '#f4f1eb'
+            ? '#edf2fa'
             : hovered
-              ? '#f7f5f1'
+              ? '#f0f4fa'
               : 'transparent',
         },
         style,
@@ -198,12 +199,17 @@ function Action({ on, children, Icon = ArrowUp, disabled }) {
     </Btn>
   )
 }
-function Logo() {
+function Logo({ inverse = false, compact = false }) {
   return (
-    <View style={row}>
-      <Mark />
-      <T b s={26} style={{ letterSpacing: -1.4 }}>
-        XIA AI
+    <View style={[row, { flexShrink: 0, gap: 9 }]}>
+      <Mark size={compact ? 32 : 42} />
+      <T
+        b
+        c={inverse ? '#ffffff' : ink}
+        s={compact ? 19 : 22}
+        style={{ letterSpacing: -0.6 }}
+      >
+        XIA Agent
       </T>
     </View>
   )
@@ -238,7 +244,7 @@ function Sheet({ close, title, children }) {
         style={[
           grow,
           {
-            backgroundColor: '#19170d66',
+            backgroundColor: '#101b3766',
             justifyContent: 'center',
             alignItems: 'center',
             padding: 14,
@@ -330,7 +336,7 @@ function Screen() {
       if (web && info.mode === 'local' && token) await request()
     } catch {
       setError(
-        'Server belum dapat dihubungi. Periksa alamat dan jalankan XIA AI.',
+        'Server belum dapat dihubungi. Periksa alamat dan jalankan XIA Agent.',
       )
     } finally {
       setWorking(false)
@@ -429,7 +435,7 @@ function Screen() {
       if (n === seq.current)
         setError(
           e.name === 'TypeError' || e.name === 'AbortError'
-            ? 'Server tidak terhubung. Periksa alamat dan jalankan server XIA AI.'
+            ? 'Server tidak terhubung. Periksa alamat dan jalankan server XIA Agent.'
             : e.message,
         )
       return false
@@ -551,7 +557,7 @@ function Screen() {
   }
   function nav(i) {
     const [title, Icon] = pages[i],
-      c = page === i ? orange : sub
+      c = desktop ? (page === i ? '#ffffff' : '#aebfda') : (page === i ? orange : sub)
     return (
       <Btn
         key={i}
@@ -561,11 +567,11 @@ function Screen() {
           desktop
             ? {
                 justifyContent: 'flex-start',
-                backgroundColor: i === page ? '#fff0e6' : undefined,
+                backgroundColor: i === page ? '#293656' : 'transparent',
                 paddingVertical: 12,
                 gap: 12,
               }
-            : { flex: 1, flexDirection: 'column', paddingHorizontal: 0, gap: 3 }
+            : { flexGrow: 1, minWidth: 66, flexDirection: 'column', paddingHorizontal: 8, paddingVertical: 10, gap: 4, backgroundColor: i === page ? '#eae7ff' : 'transparent' }
         }
       >
         <Icon color={c} size={20} />
@@ -573,7 +579,7 @@ function Screen() {
           {i === 4 && !desktop ? 'Setelan' : title}
         </T>
         {i === 2 && desktop && review.length > 0 && (
-          <T c={orange} b style={{ marginLeft: 'auto' }}>
+          <T c="#55d6ec" b style={{ marginLeft: 'auto' }}>
             {review.length}
           </T>
         )}
@@ -586,12 +592,12 @@ function Screen() {
         style={{
           width: 8,
           height: 8,
-          backgroundColor: count ? '#348864' : '#cf8c30',
+          backgroundColor: count ? '#16836e' : '#c98322',
           borderRadius: 8,
         }}
       />
-      <T c={sub} s={12} b>
-        {count + ' dari 4 dikonfigurasi'}
+      <T c={desktop ? '#c5d4ec' : sub} s={12} b>
+        {count + '/4 model siap'}
       </T>
     </View>
   )
@@ -620,18 +626,18 @@ function Screen() {
           <View style={{ height: 95 }}>
             <Dawn />
             <View style={{ position: 'absolute', left: 24, top: 22 }}>
-              <Logo />
+              <Logo inverse />
             </View>
           </View>
           <View style={{ padding: 24, gap: 15 }}>
             <T b s={23}>
-              {secured ? 'Masuk ke XIA AI' : 'Hubungkan ke laptop'}
+              {secured ? 'Masuk ke XIA Agent' : 'Hubungkan ke laptop'}
             </T>
             <T c={sub}>
               {!access
-                ? 'Periksa koneksi ke server XIA AI.'
+                ? 'Periksa koneksi ke server XIA Agent.'
                 : secured
-                  ? 'Gunakan akun Firebase pemilik XIA AI.'
+                  ? 'Gunakan akun Firebase pemilik XIA Agent.'
                   : 'Masukkan kode akses dari terminal server.'}
             </T>
             {!web && !access && (
@@ -723,25 +729,74 @@ function Screen() {
       {desktop ? (
         <View
           style={{
-            width: 225,
+            width: 244,
             borderRightWidth: 1,
-            borderColor: line,
-            backgroundColor: '#fffefa',
-            padding: 18,
-            paddingTop: 30,
+            borderColor: '#22304c',
+            backgroundColor: '#14203a',
+            padding: 16,
+            paddingTop: 24,
             gap: 5,
           }}
         >
-          <View style={{ paddingLeft: 10, marginBottom: 40 }}>
-            <Logo />
+          <View style={{ paddingLeft: 6, marginBottom: 22 }}>
+            <Logo inverse />
           </View>
-          {[6, 5, 0, 1, 2, 3].map(nav)}
-          <View style={{ marginTop: 'auto', padding: 12, gap: 5 }}>
+
+          <T c="#8498bd" b s={11}
+            style={{paddingHorizontal:12}}>
+            WORKSPACE
+          </T>
+
+          {[0, 6, 5].map(nav)}
+
+          <T c="#8498bd" b s={11}
+            style={{paddingHorizontal:12,marginTop:14}}>
+            TUGAS
+          </T>
+
+          {[1, 2, 3].map(nav)}
+
+          <View style={{
+            marginTop: 'auto',
+            padding: 13,
+            gap: 9,
+            backgroundColor:'#202e4a',
+            borderRadius:14
+          }}>
+
             {status}
-            <T s={12} c={sub}>
-              {money(budget.used)} / {money(budget.limit)} · Estimasi API
+
+            <T s={12} c="#c5d4ec">
+              Estimasi API bulanan
             </T>
+
+            <T b s={16} c="#ffffff">
+              {money(budget.used)}
+            </T>
+
+            <View style={{
+              height:6,
+              borderRadius:6,
+              backgroundColor:'#384766',
+              overflow:'hidden'
+            }}>
+              <View style={{
+                height:6,
+                width:(
+                  budget.limit
+                    ? Math.min(100,Math.max(0,budget.used/budget.limit*100))
+                    : 0
+                )+'%',
+                backgroundColor:'#16c6d9'
+              }}/>
+            </View>
+
+            <T s={11} c="#c5d4ec">
+              Batas {money(budget.limit)}
+            </T>
+
           </View>
+
           {nav(4)}
         </View>
       ) : (
@@ -755,8 +810,8 @@ function Screen() {
             },
           ]}
         >
-          <Logo />
-          <Btn on={() => go(4)}>{status}</Btn>
+          <Logo compact />
+          <Btn label="Pengaturan model" on={() => go(4)}>{status}</Btn>
         </View>
       )}
       {page === 6 ? <XiaOrchestrator data={data} request={request} busy={busy} error={error} /> : page === 5 ? <ChatPanel data={data} request={request} busy={busy} error={error} /> : <ScrollView
@@ -768,7 +823,7 @@ function Screen() {
           maxWidth: 1070,
           alignSelf: 'center',
           paddingHorizontal: small ? 14 : 40,
-          paddingTop: desktop ? 36 : 8,
+          paddingTop: desktop ? 24 : 10,
           paddingBottom: 40,
           gap: 18,
         }}
@@ -795,8 +850,8 @@ function Screen() {
                 }}
               >
                 <View style={[row, { gap: 6 }]}>
-                  <CalendarDays size={15} color="#79462d" />
-                  <T s={small ? 12 : 14} c="#79462d">
+                  <CalendarDays size={15} color="#c1d4f1" />
+                  <T s={small ? 12 : 14} c="#c1d4f1">
                     {now.toLocaleDateString('id-ID', {
                       weekday: 'long',
                       day: 'numeric',
@@ -804,10 +859,10 @@ function Screen() {
                     })}
                   </T>
                 </View>
-                <T c="#3f271d" s={small ? 22 : 34} b>
+                <T c="#ffffff" s={small ? 22 : 34} b>
                   Selamat {greeting}, Irsyad
                 </T>
-                <T c="#694431" s={small ? 12 : 15}>
+                <T c="#e2eafa" s={small ? 12 : 15}>
                   {active.length
                     ? active.length +
                       ' tugas aktif  ·  ' +
@@ -817,16 +872,75 @@ function Screen() {
                 </T>
               </View>
             </View>
-            <View
-              style={[
-                box,
-                {
-                  padding: small ? 12 : 18,
-                  gap: 12,
-                  boxShadow: '0px 4px 12px rgba(60,40,12,0.04)',
-                },
-              ]}
-            >
+            <View style={{
+              flexDirection:'row',
+              flexWrap:'wrap',
+              gap:10
+            }}>
+
+              {[
+                ['Antrean', tasks.filter(t=>t.status==='queued').length, '#5548c8'],
+                ['Dikerjakan', tasks.filter(t=>t.status==='running').length, '#087e91'],
+                ['Perlu ditinjau', review.length, '#93612b']
+              ].map(([label,n,c])=>(
+
+                <View key={label} style={[
+                  box,
+                  {
+                    flex:1,
+                    minWidth:small?96:140,
+                    padding:small?12:16,
+                    gap:4
+                  }
+                ]}>
+                  <T s={12} c={sub}>{label}</T>
+                  <T s={28} b c={c}>{n}</T>
+                </View>
+
+              ))}
+            </View>
+
+            <View style={{
+              flexDirection:'row',
+              flexWrap:'wrap',
+              gap:8
+            }}>
+
+              <Btn
+                style={{
+                  backgroundColor:'#eae7ff',
+                  flexGrow:1,
+                  paddingVertical:12
+                }}
+                on={()=>go(6)}
+              >
+                <ListOrdered color={orange} size={18}/>
+                <T c={orange} b>Susun rencana Agent</T>
+              </Btn>
+
+              <Btn
+                style={{
+                  backgroundColor:'#def6f9',
+                  flexGrow:1,
+                  paddingVertical:12
+                }}
+                on={()=>go(5)}
+              >
+                <MessageCircle color="#087e91" size={18}/>
+                <T c="#087e91" b>Chat dengan AI</T>
+              </Btn>
+
+            </View>
+
+            <View style={[
+              box,
+              {
+                padding:small?12:20,
+                gap:12,
+                boxShadow:'0px 4px 16px rgba(27,43,78,0.05)'
+              }
+            ]}>
+              <T b s={18}>Buat tugas baru</T>
               <View style={[row, { gap: small ? 2 : 8 }]}>
                 {Object.entries(types).map(([key, [name, Icon, c, bg]]) => (
                   <Btn
@@ -852,7 +966,7 @@ function Screen() {
                 ref={field}
                 accessibilityLabel="Isi tugas"
                 placeholder={types[kind][4] + '…'}
-                placeholderTextColor="#87847d"
+                placeholderTextColor="#8493a6"
                 multiline
                 maxLength={6000}
                 style={input({
@@ -1107,7 +1221,7 @@ function Screen() {
               {' '}Estimasi GPT API: {money(budget.byProvider?.openai || 0)}.
               {' '}GPT memakai {routes.openai.mode === 'plan' ? 'kuota ChatGPT Plus' : 'API'}.
               {' '}Qwen3 berjalan lokal.
-              {' '}Gemini Free Tier dapat memiliki biaya asli Rp0. XIA AI menghitung tarif standar sebagai batas pemakaian, walaupun paket gratis. Asumsi Rp21.000 per USD.
+              {' '}Gemini Free Tier dapat memiliki biaya asli Rp0. XIA Agent menghitung tarif standar sebagai batas pemakaian, walaupun paket gratis. Asumsi Rp21.000 per USD.
               Permintaan tanpa data pemakaian tetap dihitung sebesar dana yang
               dicadangkan. Cek tagihan asli di penyedia.
             </T>
@@ -1126,7 +1240,7 @@ function Screen() {
             </T>
             <T c={sub}>
               Status diperiksa otomatis. Biarkan laptop menyala dan server
-              berjalan selama XIA AI bekerja. Hasil berupa draf teks. XIA AI tidak
+              berjalan selama XIA Agent bekerja. Hasil berupa draf teks. XIA Agent tidak
               mengirim pesan, menjalankan kode, atau mencari referensi di
               internet.
             </T>
@@ -1320,7 +1434,18 @@ function Screen() {
             },
           ]}
         >
-          {[6, 5, 0, 1, 2, 3, 4].map(nav)}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              flexGrow:1,
+              gap:3,
+              paddingHorizontal:6
+            }}
+          >
+            {[0, 6, 5, 1, 2, 3, 4].map(nav)}
+          </ScrollView>
         </View>
       )}
       {when && (
@@ -1349,7 +1474,7 @@ function Screen() {
           <T c={sub}>
             {kind === 'personal'
               ? 'Kategori Pribadi selalu memakai model lokal.'
-              : 'Pilihan otomatis memakai GPT untuk coding dan Gemini untuk kuliah jika kunci tersedia. Jika tidak, XIA AI memilih Qwen3.'}
+              : 'Pilihan otomatis memakai GPT untuk coding dan Gemini untuk kuliah jika kunci tersedia. Jika tidak, XIA Agent memilih Qwen3.'}
           </T>
           {(kind === 'personal'
             ? ['local']
@@ -1439,7 +1564,7 @@ function Screen() {
           {!!detail.answer && (
             <>
               <T b s={18}>
-                Draf XIA AI
+                Draf XIA Agent
               </T>
               <RichAnswer text={detail.answer} />
             </>
