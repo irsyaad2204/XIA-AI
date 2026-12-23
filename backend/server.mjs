@@ -808,7 +808,7 @@ export function createAgent({
             fail('Format salah.')
           }
           if (!data || typeof data !== 'object') fail('Data kosong.')
-          if(data.action==='office-word'){
+          if(['office-word','office-excel','office-pptx'].includes(data.action)){
 
             const local=[
               '127.0.0.1',
@@ -825,7 +825,7 @@ export function createAgent({
               data.approved!==true
             ){
               fail(
-                'Ekspor Word hanya dengan persetujuan di laptop lokal.',
+                'Ekspor Office hanya dengan persetujuan di laptop lokal.',
                 403
               )
             }
@@ -858,10 +858,24 @@ export function createAgent({
               )
             }
 
-            await office.saveWord(
-              item.id,
-              item.answer
-            )
+            if(data.action==='office-pptx'){
+
+    await office.savePowerPoint(
+      item.id,
+      item.answer
+    )
+
+  }else if(data.action==='office-excel'){
+    await office.saveExcel(
+      item.id,
+      item.answer
+    )
+  }else{
+    await office.saveWord(
+      item.id,
+      item.answer
+    )
+  }
 
             return json(200,state())
           }

@@ -468,6 +468,40 @@ export default function ChatPanel({data,request,busy,error}){
 
   )}
 
+  {data.office?.enabled &&
+    !t.toolCall &&
+    t.status==='review' && (
+
+      <Button
+        disabled={busy||waiting}
+        onPress={()=>request({
+          action:'office-excel',
+          id:t.id,
+          approved:true
+        })}
+      >
+        Simpan Excel (.xlsx)
+      </Button>
+
+  )}
+
+  {data.office?.enabled &&
+    !t.toolCall &&
+    t.status==='review' && (
+
+    <Button
+      disabled={busy||waiting}
+      onPress={()=>request({
+        action:'office-pptx',
+        id:t.id,
+        approved:true
+      })}
+    >
+      Simpan PowerPoint (.pptx)
+    </Button>
+
+  )}
+
   {data.office?.last?.id===t.id && (
     <Text
       selectable

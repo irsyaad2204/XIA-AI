@@ -1,3 +1,5 @@
+import { makePowerPoint } from './xia-powerpoint.mjs'
+import { makeExcel } from './xia-excel.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -349,11 +351,11 @@ export function createOffice(folder = '') {
     }
   }
 
-  async function saveWord(id, text) {
+  async function saveDocument(id, text, make, ext) {
     if (!root)
       fail('Ekspor Office belum aktif.', 403)
 
-    const bytes = await makeWord(text)
+    const bytes = await make(text)
 
     if (!equal(fs.realpathSync(root), root)) {
       fail(
@@ -366,7 +368,7 @@ export function createOffice(folder = '') {
       Date.now() +
       '-' +
       randomUUID().slice(0, 8) +
-      '.docx'
+      '.' + ext
 
     const dest = path.join(root, name)
 
@@ -389,6 +391,29 @@ export function createOffice(folder = '') {
 
   return {
     state,
-    saveWord
+
+    savePowerPoint: (id,text)=>
+      saveDocument(
+        id,
+        text,
+        makePowerPoint,
+        'pptx'
+      ),
+
+    saveWord: (id,text)=>
+      saveDocument(
+        id,
+        text,
+        makeWord,
+        'docx'
+      ),
+
+    saveExcel: (id,text)=>
+      saveDocument(
+        id,
+        text,
+        makeExcel,
+        'xlsx'
+      )
   }
 }

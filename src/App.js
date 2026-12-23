@@ -1586,6 +1586,40 @@ function Screen() {
       </Btn>
   )}
 
+  {data.office?.enabled &&
+    ['review','done'].includes(detail.status) && (
+
+      <Btn
+        active
+        disabled={busy}
+        on={()=>request({
+          action:'office-excel',
+          id:detail.id,
+          approved:true
+        })}
+      >
+        <T>Simpan Excel (.xlsx)</T>
+      </Btn>
+
+  )}
+
+  {data.office?.enabled &&
+    ['review','done'].includes(detail.status) && (
+
+    <Btn
+      active
+      disabled={busy}
+      on={()=>request({
+        action:'office-pptx',
+        id:detail.id,
+        approved:true
+      })}
+    >
+      <T>Simpan PowerPoint (.pptx)</T>
+    </Btn>
+
+  )}
+
   {data.office?.last?.id===detail.id && (
     <T selectable c={sub}>
       Tersimpan di: {data.office.last.path}
