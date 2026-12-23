@@ -1,3 +1,4 @@
+import {buildOfficeAnalysis} from './tools/xia-office-analysis.mjs'
 import {createOfficeFiles} from './tools/xia-office-files.mjs'
 import { createOffice } from './tools/xia-office.mjs'
 import { createAppManager } from './tools/xia-apps.mjs'
@@ -436,10 +437,12 @@ export function createAgent({
       if(db.prepare('SELECT count(*) AS n FROM xia_threads').get().n>=12)
         fail('Batas 12 chat. Hapus chat lama dahulu.')
 
-      db.prepare('INSERT INTO xia_threads VALUES(?,?,?,?)')
-        .run(randomUUID(),provider,'Chat baru',now())
+      const createdId=randomUUID()
 
-      return
+      db.prepare('INSERT INTO xia_threads VALUES(?,?,?,?)')
+        .run(createdId,provider,'Chat baru',now())
+
+      return createdId
     }
 
     if(typeof id!=='string') fail('Chat tidak valid.')
@@ -810,7 +813,7 @@ export function createAgent({
             fail('Format salah.')
           }
           if (!data || typeof data !== 'object') fail('Data kosong.')
-          if(data.action==='office-list'||data.action==='office-file-open'){
+          if(['office-list','office-file-open','office-read','office-analysis-preview','office-analyze'].includes(data.action)){
 
     const local=[
       '127.0.0.1',
@@ -829,7 +832,110 @@ export function createAgent({
         officeFiles:officeFiles.list()
       })
 
-    if(data.approved!==true||!state().apps?.enabled)
+    if(
+
+    data.action==='office-analysis-preview'||
+
+    data.action==='office-analyze'
+
+  ){
+
+    if(data.approved!==true)
+      fail('Analisis dokumen memerlukan persetujuan.',403)
+
+    const plan=buildOfficeAnalysis(
+
+      await officeFiles.read(data.name),
+
+      data.mode,
+
+      data.instruction
+
+    )
+
+    if(data.action==='office-analysis-preview')
+
+      return json(200,{
+
+        ...state(),
+
+        officeAnalysis:plan
+
+      })
+
+    if(
+      data.prompt!==plan.prompt||
+      data.truncated!==plan.truncated
+    )
+
+      fail('Dokumen atau instruksi berubah. Tinjau ulang.')
+
+    if(!online)
+
+      fail('Jalankan Ollama terlebih dahulu.')
+
+    const id=chatAction({
+
+      action:'chat-new',
+
+      provider:'local'
+
+    })
+
+    try{
+
+      chatAction({
+
+        action:'chat-send',
+
+        id,
+
+        provider:'local',
+
+        consent:'local',
+
+        prompt:plan.prompt,
+
+        context:'',
+
+        references:[],
+
+        toolMode:false
+
+      })
+
+    }catch(e){
+
+      chatAction({
+
+        action:'chat-remove',
+
+        id,
+
+        provider:'local'
+
+      })
+
+      throw e
+    }
+
+    return json(200,state())
+
+  }
+
+  if(data.action==='office-read'){
+
+    if(data.approved!==true)
+      fail('Pembacaan memerlukan persetujuan.',403)
+
+    return json(200,{
+      ...state(),
+      officeRead:await officeFiles.read(data.name)
+    })
+
+  }
+
+  if(data.approved!==true||!state().apps?.enabled)
       fail('Membuka dokumen memerlukan izin aplikasi desktop.',403)
 
     await officeFiles.open(data.name)

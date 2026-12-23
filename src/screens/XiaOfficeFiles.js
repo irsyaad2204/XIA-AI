@@ -1,3 +1,4 @@
+import XiaOfficeReader from './XiaOfficeReader'
 import React, { useState } from 'react'
 
 import {
@@ -156,7 +157,13 @@ export default function XiaOfficeFiles({
               {new Date(f.modified).toLocaleString('id-ID')}
             </Text>
 
-            {selected?.name === f.name ? (
+            <XiaOfficeReader
+    file={f}
+    request={request}
+    disabled={disabled}
+  />
+
+  {selected?.name === f.name ? (
 
               <View style={{ gap: 6 }}>
 

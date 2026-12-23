@@ -1,3 +1,4 @@
+import {readOfficeDocument} from './xia-office-reader.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
@@ -192,8 +193,52 @@ export function createOfficeFiles(folder = '') {
     })
   }
 
-  return {
-    list,
-    open
+  async function read(name){
+
+    const r=root()
+
+    if(!r)
+      fail('Folder Office belum tersedia.',404)
+
+    const {target,st}=file(r,name)
+
+    if(st.size>2*1024*1024)
+      fail('Dokumen melebihi 2 MB.')
+
+    const fd=fs.openSync(target,'r')
+
+    let bytes
+
+    try{
+
+      const buf=Buffer.alloc(2*1024*1024+1)
+      let size=0
+
+      while(size<buf.length){
+
+        const n=fs.readSync(
+          fd,
+          buf,
+          size,
+          buf.length-size,
+          null
+        )
+
+        if(!n)break
+
+        size+=n
+      }
+
+      bytes=buf.subarray(0,size)
+
+    }finally{
+
+      fs.closeSync(fd)
+
+    }
+
+    return readOfficeDocument(name,bytes)
   }
+
+  return {list,open,read}
 }

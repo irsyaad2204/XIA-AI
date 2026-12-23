@@ -433,7 +433,7 @@ function Screen() {
       setData(result)
       setError('')
       setConnected(true)
-      return ['rag-find','tool-preview','app-preview','office-list'].includes(body?.action) ? result : true
+      return ['rag-find','tool-preview','app-preview','office-list','office-read','office-analysis-preview'].includes(body?.action) ? result : true
     } catch (e) {
       if (n === seq.current)
         setError(
