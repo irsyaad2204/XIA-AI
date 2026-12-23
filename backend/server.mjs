@@ -1,3 +1,4 @@
+import {createOfficeFiles} from './tools/xia-office-files.mjs'
 import { createOffice } from './tools/xia-office.mjs'
 import { createAppManager } from './tools/xia-apps.mjs'
 import { createOrchestrator, plannerInstruction } from './agents/xia-orchestrator.mjs'
@@ -258,6 +259,7 @@ export function createAgent({
 
   const db = new DatabaseSync(path)
   const office = createOffice(officeRoot)
+  const officeFiles=createOfficeFiles(officeRoot)
   const appManager = createAppManager({
     db,
     enabled: desktopApps,
@@ -808,7 +810,34 @@ export function createAgent({
             fail('Format salah.')
           }
           if (!data || typeof data !== 'object') fail('Data kosong.')
-          if(['office-word','office-excel','office-pptx'].includes(data.action)){
+          if(data.action==='office-list'||data.action==='office-file-open'){
+
+    const local=[
+      '127.0.0.1',
+      '::1',
+      '::ffff:127.0.0.1'
+    ].includes(req.socket.remoteAddress)
+
+    const hostOK=/^(localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i.test(req.headers.host||'')
+
+    if(!local||!hostOK||!office.state().enabled)
+      fail('Dokumen Office hanya tersedia di laptop lokal.',403)
+
+    if(data.action==='office-list')
+      return json(200,{
+        ...state(),
+        officeFiles:officeFiles.list()
+      })
+
+    if(data.approved!==true||!state().apps?.enabled)
+      fail('Membuka dokumen memerlukan izin aplikasi desktop.',403)
+
+    await officeFiles.open(data.name)
+
+    return json(200,state())
+  }
+
+  if(['office-word','office-excel','office-pptx'].includes(data.action)){
 
             const local=[
               '127.0.0.1',

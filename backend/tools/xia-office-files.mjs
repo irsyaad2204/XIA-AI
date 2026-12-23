@@ -1,0 +1,199 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { spawn } from 'node:child_process'
+
+const names = /^XIA-\d{13}-[0-9a-f]{8}\.(docx|xlsx|pptx)$/
+
+const apps = {
+  docx: 'WINWORD.EXE',
+  xlsx: 'EXCEL.EXE',
+  pptx: 'POWERPNT.EXE'
+}
+
+function fail(msg, status = 400) {
+  throw Object.assign(Error(msg), { status })
+}
+
+export function createOfficeFiles(folder = '') {
+
+  function root() {
+
+    if (
+      !folder ||
+      !path.isAbsolute(folder) ||
+      path.basename(path.resolve(folder)) !== 'xia-office-output'
+    ) {
+      fail('Folder Office tidak valid.', 403)
+    }
+
+    const r = path.resolve(folder)
+
+    if (!fs.existsSync(r)) return null
+
+    const st = fs.lstatSync(r)
+
+    if (
+      !st.isDirectory() ||
+      st.isSymbolicLink() ||
+      path.relative(r, fs.realpathSync(r)) !== ''
+    ) {
+      fail('Folder Office tidak diizinkan.', 403)
+    }
+
+    return r
+  }
+
+  function file(r, name) {
+
+    if (
+      typeof name !== 'string' ||
+      !names.test(name)
+    ) {
+      fail('Nama dokumen tidak valid.')
+    }
+
+    const target = path.join(r, name)
+    const st = fs.lstatSync(target)
+
+    if (
+      !st.isFile() ||
+      st.isSymbolicLink() ||
+      st.nlink !== 1 ||
+      path.relative(target, fs.realpathSync(target)) !== ''
+    ) {
+      fail('Dokumen tidak diizinkan.', 403)
+    }
+
+    return { target, st }
+  }
+
+  function list() {
+
+    const r = root()
+
+    if (!r) return []
+
+    const items = []
+
+    const entries = fs.readdirSync(r, {
+      withFileTypes: true
+    })
+
+    for (const entry of entries) {
+
+      if (
+        !entry.isFile() ||
+        !names.test(entry.name)
+      ) {
+        continue
+      }
+
+      try {
+
+        const { st } = file(r, entry.name)
+
+        items.push({
+          name: entry.name,
+          ext: path.extname(entry.name).slice(1),
+          size: st.size,
+          modified: st.mtimeMs
+        })
+
+      } catch {}
+    }
+
+    return items
+      .sort((a, b) => b.modified - a.modified)
+      .slice(0, 100)
+  }
+
+  async function open(name) {
+
+    if (process.platform !== 'win32') {
+      fail('Hanya tersedia di Windows.', 403)
+    }
+
+    const r = root()
+
+    if (!r) {
+      fail('Folder Office belum tersedia.', 404)
+    }
+
+    let target
+
+    try {
+      target = file(r, name).target
+    } catch (e) {
+
+      if (e.code === 'ENOENT') {
+        fail('Dokumen tidak ditemukan.', 404)
+      }
+
+      throw e
+    }
+
+    const ext = path.extname(target).slice(1)
+    const exeName = apps[ext]
+
+    if (!exeName) {
+      fail('Format dokumen tidak didukung.')
+    }
+
+    const bases = [
+      process.env.ProgramFiles,
+      process.env['ProgramFiles(x86)'],
+      process.env.ProgramW6432
+    ].filter(p => p && path.isAbsolute(p))
+
+    const candidates = bases.flatMap(p =>
+      [
+        'root/Office16',
+        'Office16',
+        'Office15'
+      ].map(d =>
+        path.join(
+          p,
+          'Microsoft Office',
+          d,
+          exeName
+        )
+      )
+    )
+
+    const exe = candidates.find(p => {
+      try {
+        return fs.statSync(p).isFile()
+      } catch {
+        return false
+      }
+    })
+
+    if (!exe) {
+      fail('Aplikasi Microsoft Office tidak ditemukan.', 404)
+    }
+
+    await new Promise((resolve, reject) => {
+
+      const child = spawn(exe, [target], {
+        shell: false,
+        detached: true,
+        stdio: 'ignore'
+      })
+
+      child.once('error', () => {
+        reject(Error('Gagal membuka aplikasi Office.'))
+      })
+
+      child.once('spawn', () => {
+        child.unref()
+        resolve()
+      })
+
+    })
+  }
+
+  return {
+    list,
+    open
+  }
+}

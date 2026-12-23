@@ -1,3 +1,4 @@
+import XiaOfficeFiles from './XiaOfficeFiles'
 import React, { useState } from 'react'
 
 import {
@@ -237,7 +238,12 @@ export default function XiaApps({
           </View>
         ))}
       </View>
-    </ScrollView>
+    <XiaOfficeFiles
+    data={data}
+    request={request}
+    busy={busy}
+  />
+  </ScrollView>
   )
 }
 
