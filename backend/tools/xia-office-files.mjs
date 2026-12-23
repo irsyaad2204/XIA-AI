@@ -1,3 +1,5 @@
+import {prepareWordRevision} from './xia-word-editor.mjs'
+import {randomUUID as revisionUUID} from 'node:crypto'
 import {readOfficeDocument} from './xia-office-reader.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -193,7 +195,7 @@ export function createOfficeFiles(folder = '') {
     })
   }
 
-  async function read(name){
+  function readBytes(name){
 
     const r=root()
 
@@ -237,8 +239,110 @@ export function createOfficeFiles(folder = '') {
 
     }
 
-    return readOfficeDocument(name,bytes)
+    return {bytes}
   }
 
-  return {list,open,read}
+  async function read(name){
+
+    return readOfficeDocument(
+      name,
+      readBytes(name).bytes
+    )
+
+  }
+
+  async function revision(name,oldText,newText){
+
+    if(
+      typeof name!=='string'||
+      !name.endsWith('.docx')
+    )
+
+      fail('Revisi hanya mendukung dokumen Word.')
+
+    return prepareWordRevision(
+
+      readBytes(name).bytes,
+
+      oldText,
+
+      newText
+
+    )
+
+  }
+
+  async function wordPreview(name,oldText,newText){
+
+    const {before,after,fingerprint}=
+      await revision(name,oldText,newText)
+
+    return {before,after,fingerprint}
+
+  }
+
+  async function wordSave(name,oldText,newText,fingerprint){
+
+    const plan=
+      await revision(name,oldText,newText)
+
+    if(
+      typeof fingerprint!=='string'||
+      fingerprint!==plan.fingerprint
+    )
+
+      fail('Dokumen atau teks berubah. Tinjau ulang.')
+
+    const r=root()
+
+    if(!r)
+
+      fail('Folder Office belum tersedia.',404)
+
+    const saved=
+
+      'XIA-'+
+
+      Date.now()+
+
+      '-'+
+
+      revisionUUID().slice(0,8)+
+
+      '.docx'
+
+    const dest=path.join(r,saved)
+
+    const fd=fs.openSync(dest,'wx')
+
+    try{
+
+      fs.writeFileSync(fd,plan.output)
+
+    }catch(e){
+
+      try{
+
+        fs.closeSync(fd)
+
+      }finally{
+
+        fs.rmSync(dest,{force:true})
+
+      }
+
+      throw e
+
+    }
+
+    fs.closeSync(fd)
+
+    return {
+      name:saved,
+      ext:'docx'
+    }
+
+  }
+
+  return {list,open,read,wordPreview,wordSave}
 }

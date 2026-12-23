@@ -1,3 +1,4 @@
+import XiaWordEditor from './XiaWordEditor'
 import XiaOfficeAnalysis from './XiaOfficeAnalysis'
 import React, { useState } from 'react'
 
@@ -125,7 +126,17 @@ export default function XiaOfficeReader({
 
       </Text>
 
-      <XiaOfficeAnalysis
+      <XiaWordEditor
+
+    file={file}
+
+    request={request}
+
+    disabled={disabled||loading}
+
+  />
+
+  <XiaOfficeAnalysis
 
         file={file}
 

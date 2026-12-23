@@ -813,7 +813,7 @@ export function createAgent({
             fail('Format salah.')
           }
           if (!data || typeof data !== 'object') fail('Data kosong.')
-          if(['office-list','office-file-open','office-read','office-analysis-preview','office-analyze'].includes(data.action)){
+          if(['office-list','office-file-open','office-read','office-analysis-preview','office-analyze','office-word-preview','office-word-save'].includes(data.action)){
 
     const local=[
       '127.0.0.1',
@@ -833,6 +833,60 @@ export function createAgent({
       })
 
     if(
+
+    data.action==='office-word-preview'||
+
+    data.action==='office-word-save'
+
+  ){
+
+    if(data.approved!==true)
+
+      fail('Revisi membutuhkan persetujuan.',403)
+
+    if(data.action==='office-word-preview'){
+
+      return json(200,{
+
+        ...state(),
+
+        officeRevision:
+          await officeFiles.wordPreview(
+
+            data.name,
+
+            data.oldText,
+
+            data.newText
+
+          )
+
+      })
+
+    }
+
+    return json(200,{
+
+      ...state(),
+
+      officeSaved:
+        await officeFiles.wordSave(
+
+          data.name,
+
+          data.oldText,
+
+          data.newText,
+
+          data.fingerprint
+
+        )
+
+    })
+
+  }
+
+  if(
 
     data.action==='office-analysis-preview'||
 
